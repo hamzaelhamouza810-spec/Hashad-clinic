@@ -179,6 +179,7 @@ async function handleApi(req, res, pathname, method, query) {
   if (pathname === '/api/patient/register' && method === 'POST') {
     if (rateLimit('reg:' + ip, 20, 60000)) return sendJson(res, 429, { error: 'too_many', message: 'محاولات كتير — جرّب بعد دقيقة' });
     const body = await readBody(req);
+    if (body.agree !== true) return sendJson(res, 400, { error: 'no_agreement', message: 'لازم توافق على التنبيه الأول عشان تكمل التسجيل' });
     const name = String(body.name || '').trim();
     const section = String(body.section || '');
     const phone = normalizePhone(body.phone);

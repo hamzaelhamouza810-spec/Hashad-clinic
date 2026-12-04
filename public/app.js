@@ -152,6 +152,8 @@ async function viewRegister() {
       <div class="field"><label>الاسم</label><input id="f-name" type="text" placeholder="اسمك الكامل" autocomplete="name"></div>
       <div class="field"><label>رقم الموبايل</label><input id="f-phone" type="tel" dir="ltr" style="text-align:right" placeholder="+201001234567" autocomplete="tel">
       <div class="hint">بنفس الرقم تقدر ترجع تدخل بعد كده وترجع كل بياناتك.</div></div>
+      <div style="background:#fff8e1;border:1px solid #e0a800;border-radius:10px;padding:12px;margin:14px 0;font-size:15px;line-height:1.8">أي استفسار أونلاين بدون كشف طبي مني هو نصيحة لا تغني عن الكشف الطبي، وأنه في الحالات الطارئة التوجه لأقرب مستشفى هو الحل الأفضل ١٠٠٪</div>
+      <label style="display:flex;gap:8px;align-items:flex-start;font-size:16px;line-height:1.6;margin-bottom:12px;cursor:pointer"><input id="f-agree" type="checkbox" style="width:20px;height:20px;margin-top:3px;flex-shrink:0"> أوافق على ما سبق</label>
       <button class="btn" onclick="doRegister()">دخول</button>
       <p class="center" style="margin-top:12px"><button class="linkbtn" onclick="viewReturning()">سجّلت قبل كده؟ دخول برقمي</button></p>
     </div></div>`;
@@ -160,8 +162,9 @@ async function viewRegister() {
 async function doRegister() {
   const name = document.getElementById('f-name').value.trim();
   const phone = document.getElementById('f-phone').value.trim();
+  if (!document.getElementById('f-agree').checked) { showErr('لازم توافق على التنبيه الأول عشان تكمل التسجيل'); return; }
   try {
-    const d = await api('/api/patient/register', { method: 'POST', body: { name, phone, section: S.section || 'other' } });
+    const d = await api('/api/patient/register', { method: 'POST', body: { name, phone, section: S.section || 'other', agree: true } });
     S.patientToken = d.token;
     S.patient = d.patient;
     localStorage.setItem('hashad.patientToken', d.token);
