@@ -122,7 +122,7 @@ async function viewHome() {
   app.innerHTML = topbar('Hashad Clinic', 'الشات مفتوح 24 ساعة — والدكتور بيرد خلال 24 ساعة', `<button onclick="goDoctorLogin()">دخول الدكتور</button>`) +
     `<div class="wrap">
       <div class="card center"><h2>اختار القسم حسب شكوتك</h2>
-      <p class="muted">دوس على الدايرة المناسبة، وبعدين سجّل باسمك ورقم تليفونك — من غير صورة شخصية.</p></div>
+      <p class="muted">دوس على الدايرة المناسبة، وبعدين سجّل باسمك ورقم تليفونك.</p></div>
       <div class="circles">${Object.entries(SECTIONS).map(([k, v]) => `
         <button class="circle" onclick="pickSection('${k}')">
           <div class="t">${v.label}</div><div class="d">${v.desc}</div>
