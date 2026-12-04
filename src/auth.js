@@ -2,17 +2,18 @@
 // random session tokens, simple in-memory rate limiting.
 const crypto = require('crypto');
 
-// ---- Phone numbers (Egypt) ----
-// Accepts 01XXXXXXXXX, +20 1XXXXXXXXX, 0020 1XXXXXXXXX, with spaces/dashes.
-// Canonical form is always 01XXXXXXXXX (11 digits). One account per number.
+// ---- Phone numbers (any country) ----
+// Accepts any number: optional leading +, 7-15 digits.
+// Normalisation strips spaces, dashes and parentheses, keeps a leading +,
+// and converts a leading 00 to +. Canonical form is the cleaned number
+// as entered. One account per number.
 function normalizePhone(raw) {
-  let d = String(raw || '').replace(/\D/g, '');
-  if (d.startsWith('0020')) d = '0' + d.slice(4);
-  else if (d.startsWith('20') && d.length === 12) d = '0' + d.slice(2);
-  return d;
+  let s = String(raw || '').trim().replace(/[\s\-()]/g, '');
+  if (s.startsWith('00')) s = '+' + s.slice(2);
+  return s;
 }
-function isValidEgyptPhone(canonical) {
-  return /^01[0-9]{9}$/.test(canonical);
+function isValidPhone(canonical) {
+  return /^\+?[0-9]{7,15}$/.test(canonical);
 }
 
 // ---- Doctor PIN ----
@@ -56,4 +57,4 @@ setInterval(() => {
   for (const [k, b] of buckets) if (now > b.resetAt) buckets.delete(k);
 }, 60000).unref();
 
-module.exports = { normalizePhone, isValidEgyptPhone, hashPin, verifyPin, isValidPin, newToken, rateLimit };
+module.exports = { normalizePhone, isValidPhone, hashPin, verifyPin, isValidPin, newToken, rateLimit };

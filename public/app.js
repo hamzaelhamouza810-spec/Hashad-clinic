@@ -150,7 +150,7 @@ async function viewRegister() {
       <h2>سجّل باسمك ورقم تليفونك</h2>
       <div class="err" id="errbox" style="display:none"></div>
       <div class="field"><label>الاسم</label><input id="f-name" type="text" placeholder="اسمك الكامل" autocomplete="name"></div>
-      <div class="field"><label>رقم الموبايل</label><input id="f-phone" type="tel" dir="ltr" style="text-align:right" placeholder="01xxxxxxxxx" autocomplete="tel">
+      <div class="field"><label>رقم الموبايل</label><input id="f-phone" type="tel" dir="ltr" style="text-align:right" placeholder="+201001234567" autocomplete="tel">
       <div class="hint">بنفس الرقم تقدر ترجع تدخل بعد كده وترجع كل بياناتك.</div></div>
       <button class="btn" onclick="doRegister()">دخول</button>
       <p class="center" style="margin-top:12px"><button class="linkbtn" onclick="viewReturning()">سجّلت قبل كده؟ دخول برقمي</button></p>
@@ -176,7 +176,7 @@ async function viewReturning() {
       <h2>دخول برقم تليفونك</h2>
       <p class="muted">اكتب نفس الرقم اللي سجّلت بيه، وكل بياناتك ومحادثاتك ومواعيدك هترجع.</p>
       <div class="err" id="errbox" style="display:none"></div>
-      <div class="field"><label>رقم الموبايل</label><input id="f-phone" type="tel" dir="ltr" style="text-align:right" placeholder="01xxxxxxxxx"></div>
+      <div class="field"><label>رقم الموبايل</label><input id="f-phone" type="tel" dir="ltr" style="text-align:right" placeholder="+201001234567"></div>
       <button class="btn" onclick="doLogin()">دخول</button>
     </div></div>`;
   document.getElementById('f-phone').focus();
@@ -629,7 +629,7 @@ async function renderDocCases(b) {
   b.innerHTML = `
     <div class="card"><h2>إضافة حالة</h2>${errBox()}
       <div class="field"><label>الاسم</label><input id="c-name"></div>
-      <div class="field"><label>التليفون</label><input id="c-phone" dir="ltr" style="text-align:right" placeholder="01xxxxxxxxx"></div>
+      <div class="field"><label>التليفون</label><input id="c-phone" dir="ltr" style="text-align:right" placeholder="+201001234567"></div>
       <div class="rowflex">
         <div class="field" style="flex:1"><label>السن</label><input id="c-age" type="number" min="0" max="120"></div>
         <div class="field" style="flex:2"><label>القسم</label><select id="c-section">

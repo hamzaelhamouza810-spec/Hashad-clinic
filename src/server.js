@@ -6,7 +6,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { db, nowIso, DATA_DIR } = require('./db');
-const { normalizePhone, isValidEgyptPhone, hashPin, verifyPin, isValidPin, newToken, rateLimit } = require('./auth');
+const { normalizePhone, isValidPhone, hashPin, verifyPin, isValidPin, newToken, rateLimit } = require('./auth');
 const push = require('./push');
 const webauthn = require('./webauthn');
 
@@ -184,7 +184,7 @@ async function handleApi(req, res, pathname, method, query) {
     const phone = normalizePhone(body.phone);
     if (name.length < 2) return sendJson(res, 400, { error: 'bad_name', message: 'اكتب اسمك' });
     if (!SECTIONS[section]) return sendJson(res, 400, { error: 'bad_section', message: 'اختار القسم' });
-    if (!isValidEgyptPhone(phone)) return sendJson(res, 400, { error: 'bad_phone', message: 'اكتب رقم موبايل مصري صحيح (01xxxxxxxxx)' });
+    if (!isValidPhone(phone)) return sendJson(res, 400, { error: 'bad_phone', message: 'اكتب رقم تليفون صحيح' });
     let patient = db.prepare('SELECT * FROM patients WHERE phone=?').get(phone);
     if (!patient) {
       const r = db.prepare('INSERT INTO patients(name, phone, created_at, last_seen) VALUES(?,?,?,?)').run(name, phone, nowIso(), nowIso());
@@ -593,7 +593,7 @@ async function handleDoctor(req, res, pathname, method, query) {
     const phone = normalizePhone(body.phone);
     const section = String(body.section || '');
     if (name.length < 2) return sendJson(res, 400, { error: 'bad_name' });
-    if (!isValidEgyptPhone(phone)) return sendJson(res, 400, { error: 'bad_phone' });
+    if (!isValidPhone(phone)) return sendJson(res, 400, { error: 'bad_phone' });
     if (!SECTIONS[section]) return sendJson(res, 400, { error: 'bad_section' });
     const linked = db.prepare('SELECT id FROM patients WHERE phone=?').get(phone);
     const r = db.prepare(`INSERT INTO cases(patient_id, name, phone, age, section, diagnosis, notes, followup_date, created_at, updated_at)
@@ -608,7 +608,7 @@ async function handleDoctor(req, res, pathname, method, query) {
     const c = db.prepare('SELECT * FROM cases WHERE id=?').get(casePut[1]);
     if (!c) return sendJson(res, 404, { error: 'not_found' });
     const phone = body.phone ? normalizePhone(body.phone) : c.phone;
-    if (body.phone && !isValidEgyptPhone(phone)) return sendJson(res, 400, { error: 'bad_phone' });
+    if (body.phone && !isValidPhone(phone)) return sendJson(res, 400, { error: 'bad_phone' });
     db.prepare(`UPDATE cases SET name=?, phone=?, age=?, section=?, diagnosis=?, notes=?, followup_date=?, updated_at=? WHERE id=?`).run(
       String(body.name || c.name).trim(), phone, body.age === undefined ? c.age : (parseInt(body.age, 10) || null),
       SECTIONS[body.section] ? body.section : c.section,
