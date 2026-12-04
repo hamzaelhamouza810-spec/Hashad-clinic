@@ -135,9 +135,9 @@ async function viewHome() {
       <div class="card center"><h2>اختار القسم حسب شكوتك</h2>
       <p class="muted">دوس على الدايرة المناسبة، وبعدين سجّل باسمك ورقم تليفونك.</p></div>
       <div class="circles">${Object.entries(SECTIONS).map(([k, v]) => `
-        <button class="circle" onclick="pickSection('${k}')">
-          <img class="bg" src="${v.img}" alt="${esc(v.label)}">
-          <div class="t">${v.label}</div><div class="d">${v.desc}</div>
+        <button class="circle-item" onclick="pickSection('${k}')">
+          <span class="circle"><img class="bg" src="${v.img}" alt="${esc(v.label)}"></span>
+          <span class="t">${v.label}</span><span class="d">${v.desc}</span>
         </button>`).join('')}</div>
       ${ads}
       <div class="card center">

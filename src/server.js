@@ -124,7 +124,7 @@ function serveStatic(req, res, pathname) {
     res.writeHead(404); return res.end('not found');
   }
   const ext = path.extname(full);
-  res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': ext === '.html' || ext === '.js' ? 'no-cache' : 'public, max-age=3600' });
+  res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': ext === '.html' || ext === '.js' || ext === '.css' ? 'no-cache' : 'public, max-age=3600' });
   fs.createReadStream(full).pipe(res);
 }
 function serveUpload(req, res, filename, token) {
