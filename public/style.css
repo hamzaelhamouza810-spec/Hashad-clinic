@@ -78,14 +78,8 @@ p { line-height: 1.7; }
 /* photo fills the circle, cropped round — overflow hidden on the frame AND
    border-radius on the img itself, so the photo can never spill out */
 .circle-item .circle .bg { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
-/* glossy highlight — the ball shine, so the sphere reads in a still screenshot */
-.circle-item .circle::before {
-  content: "";
-  position: absolute; top: 7%; left: 16%; width: 52%; height: 24%;
-  border-radius: 50%; z-index: 1;
-  background: radial-gradient(ellipse at center, rgba(255,255,255,.95) 0%, rgba(255,255,255,0) 70%);
-  pointer-events: none;
-}
+/* (gloss highlight removed 2026-12-04 — the white radial overlay landed as a
+   white spot on faces in every circle photo) */
 .circles .circle-item:nth-child(1) .circle { animation-delay: 0s; }
 .circles .circle-item:nth-child(2) .circle { animation-delay: .45s; }
 .circles .circle-item:nth-child(3) .circle { animation-delay: .9s; }
