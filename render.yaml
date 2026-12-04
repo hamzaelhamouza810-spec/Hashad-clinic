@@ -1,0 +1,16 @@
+# Hashad Clinic — Render Blueprint (free tier)
+# Deploy: connect the Git repo in the Render dashboard, or run `render blueprint launch`.
+# No secret is needed to deploy; PORT is set automatically by Render.
+services:
+  - type: web
+    name: hashad-clinic
+    env: node
+    plan: free
+    buildCommand: npm ci --omit=dev
+    startCommand: node src/server.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"

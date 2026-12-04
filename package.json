@@ -1,0 +1,17 @@
+{
+  "name": "hashad-clinic-standalone",
+  "version": "1.0.0",
+  "description": "Hashad Clinic — standalone clinic web app (patients + doctor dashboard), free hosting build",
+  "type": "commonjs",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js"
+  },
+  "dependencies": {
+    "@simplewebauthn/server": "^13.3.3",
+    "web-push": "^3.6.7"
+  },
+  "engines": {
+    "node": ">=22.5"
+  }
+}
