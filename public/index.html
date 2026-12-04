@@ -3,12 +3,26 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0e7a6b">
+<meta name="theme-color" content="#0e7a6b" id="theme-color">
 <meta name="description" content="Hashad Clinic — عيادة مسالك بولية: أطفال، أورام، سيدات، ذكوره وعقم وبروستاتا، اخري">
 <title>Hashad Clinic</title>
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="manifest" href="/manifest.json">
-<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" id="favicon-link">
+<link rel="manifest" href="/manifest.json" id="manifest-link">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" id="apple-touch-icon-link">
+<script>
+// Doctor variant: opening on #doctor swaps the install identity to the
+// light-blue (لبني) HC icon + doctor manifest, so the doctor's installed
+// app looks different from the patient's teal one. Runs during head parse,
+// before install, so the browser picks up the doctor manifest.
+(function () {
+  if (location.hash && location.hash.indexOf('#doctor') === 0) {
+    var m = document.getElementById('manifest-link'); if (m) m.href = '/manifest-doctor.json';
+    var a = document.getElementById('apple-touch-icon-link'); if (a) a.href = '/apple-touch-icon-doctor.png';
+    var f = document.getElementById('favicon-link'); if (f) f.href = '/favicon-doctor.svg';
+    var t = document.getElementById('theme-color'); if (t) t.content = '#5b9bd5';
+  }
+})();
+</script>
 <link rel="stylesheet" href="/style.css?v=4">
 </head>
 <body>

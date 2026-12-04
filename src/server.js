@@ -169,7 +169,7 @@ function serveStatic(req, res, pathname) {
     res.writeHead(404); return res.end('not found');
   }
   const ext = path.extname(full);
-  const contentType = file === 'manifest.json' ? 'application/manifest+json' : (MIME[ext] || 'application/octet-stream');
+  const contentType = (file === 'manifest.json' || file === 'manifest-doctor.json') ? 'application/manifest+json' : (MIME[ext] || 'application/octet-stream');
   res.writeHead(200, { 'Content-Type': contentType, 'Cache-Control': ext === '.html' || ext === '.js' || ext === '.css' ? 'no-cache' : 'public, max-age=3600' });
   fs.createReadStream(full).pipe(res);
 }
@@ -924,6 +924,14 @@ const server = http.createServer(async (req, res) => {
       // App icons: PNGs embedded as base64 in src/icons.js (GitHub push is text-only,
       // so binary PNG files cannot live in the repo). White HC on teal #0e7a6b.
       const key = pathname === '/icon-512.png' ? '512' : pathname === '/icon-192.png' ? '192' : '180';
+      const buf = Buffer.from(icons[key], 'base64');
+      res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=3600' });
+      return res.end(buf);
+    }
+    if (pathname === '/icon-192-doctor.png' || pathname === '/icon-512-doctor.png' || pathname === '/apple-touch-icon-doctor.png') {
+      // Doctor-variant icons: white HC on light blue #5B9BD5 (لبني), so the
+      // doctor's installed app looks different from the patient's teal one.
+      const key = pathname === '/icon-512-doctor.png' ? '512-doctor' : pathname === '/icon-192-doctor.png' ? '192-doctor' : '180-doctor';
       const buf = Buffer.from(icons[key], 'base64');
       res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=3600' });
       return res.end(buf);
