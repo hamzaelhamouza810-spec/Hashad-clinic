@@ -4,11 +4,11 @@
 
 const app = document.getElementById('app');
 const SECTIONS = {
-  children: { label: 'أطفال', initial: 'أ', desc: 'مسالك الأطفال' },
-  tumors: { label: 'أورام', initial: 'و', desc: 'أورام المسالك البولية' },
-  women: { label: 'سيدات', initial: 'س', desc: 'مسالك السيدات' },
-  andro: { label: 'ذكوره وعقم وبروستاتا', initial: 'ذ', desc: 'ذكوره وعقم وبروستاتا' },
-  other: { label: 'اخري', initial: 'خ', desc: 'باقي شكاوى المسالك' },
+  children: { label: 'أطفال', desc: 'مسالك الأطفال' },
+  tumors: { label: 'أورام', desc: 'أورام المسالك البولية' },
+  women: { label: 'سيدات', desc: 'مسالك السيدات' },
+  andro: { label: 'ذكوره وعقم وبروستاتا', desc: 'ذكوره وعقم وبروستاتا' },
+  other: { label: 'اخري', desc: 'باقي شكاوى المسالك' },
 };
 
 const S = {
@@ -125,7 +125,7 @@ async function viewHome() {
       <p class="muted">دوس على الدايرة المناسبة، وبعدين سجّل باسمك ورقم تليفونك — من غير صورة شخصية.</p></div>
       <div class="circles">${Object.entries(SECTIONS).map(([k, v]) => `
         <button class="circle" onclick="pickSection('${k}')">
-          <div class="ic">${v.initial}</div><div class="t">${v.label}</div><div class="d">${v.desc}</div>
+          <div class="t">${v.label}</div><div class="d">${v.desc}</div>
         </button>`).join('')}</div>
       ${ads}
       <div class="card center">
