@@ -119,7 +119,7 @@ async function viewHome() {
   stopPoll();
   S.view = 'home';
   const ads = await loadAds('home');
-  app.innerHTML = topbar('Hashad Clinic', 'الشات مفتوح 24 ساعة — والدكتور بيرد خلال 24 ساعة', `<button onclick="goDoctorLogin()">دخول الدكتور</button>`) +
+  app.innerHTML = topbar('Hashad Clinic', 'الشات مفتوح 24 ساعة — والدكتور بيرد خلال 24 ساعة', '') +
     `<div class="wrap">
       <div class="card center"><h2>اختار القسم حسب شكوتك</h2>
       <p class="muted">دوس على الدايرة المناسبة، وبعدين سجّل باسمك ورقم تليفونك.</p></div>
@@ -945,6 +945,11 @@ async function enablePush() {
 
 // ---------------- INIT ----------------
 (async function init() {
+  // Private doctor entry: only via the #doctor link, never shown in the UI.
+  if (location.hash === '#doctor') { goDoctorLogin(); return; }
+  window.addEventListener('hashchange', () => {
+    if (location.hash === '#doctor') goDoctorLogin();
+  });
   if (S.patientToken) {
     try {
       const me = await api('/api/patient/me', { token: S.patientToken });
