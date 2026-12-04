@@ -8,6 +8,7 @@ const crypto = require('crypto');
 const { db, nowIso, DATA_DIR } = require('./db');
 const { normalizePhone, isValidPhone, hashPin, verifyPin, isValidPin, isValidPatientPin, newToken, rateLimit } = require('./auth');
 const push = require('./push');
+const icons = require('./icons');
 const webauthn = require('./webauthn');
 
 const PORT = parseInt(process.env.PORT || '3000', 10);
@@ -168,7 +169,8 @@ function serveStatic(req, res, pathname) {
     res.writeHead(404); return res.end('not found');
   }
   const ext = path.extname(full);
-  res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': ext === '.html' || ext === '.js' || ext === '.css' ? 'no-cache' : 'public, max-age=3600' });
+  const contentType = file === 'manifest.json' ? 'application/manifest+json' : (MIME[ext] || 'application/octet-stream');
+  res.writeHead(200, { 'Content-Type': contentType, 'Cache-Control': ext === '.html' || ext === '.js' || ext === '.css' ? 'no-cache' : 'public, max-age=3600' });
   fs.createReadStream(full).pipe(res);
 }
 function serveUpload(req, res, filename, token) {
@@ -917,6 +919,14 @@ const server = http.createServer(async (req, res) => {
       const ext = path.extname(full);
       res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': 'public, max-age=3600' });
       return fs.createReadStream(full).pipe(res);
+    }
+    if (pathname === '/icon-192.png' || pathname === '/icon-512.png' || pathname === '/apple-touch-icon.png') {
+      // App icons: PNGs embedded as base64 in src/icons.js (GitHub push is text-only,
+      // so binary PNG files cannot live in the repo). White HC on teal #0e7a6b.
+      const key = pathname === '/icon-512.png' ? '512' : pathname === '/icon-192.png' ? '192' : '180';
+      const buf = Buffer.from(icons[key], 'base64');
+      res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=3600' });
+      return res.end(buf);
     }
     return serveStatic(req, res, pathname);
   } catch (e) {
