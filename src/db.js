@@ -20,6 +20,9 @@ CREATE TABLE IF NOT EXISTS patients(
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   name TEXT NOT NULL,
   phone TEXT NOT NULL UNIQUE,
+  pin_hash TEXT,
+  failed_count INTEGER NOT NULL DEFAULT 0,
+  locked_until TEXT,
   created_at TEXT NOT NULL,
   last_seen TEXT
 );
@@ -34,7 +37,8 @@ CREATE TABLE IF NOT EXISTS doctor_settings(
   pin_hash TEXT,
   failed_count INTEGER NOT NULL DEFAULT 0,
   locked_until TEXT,
-  clinic_name TEXT NOT NULL DEFAULT 'Hashad Clinic'
+  clinic_name TEXT NOT NULL DEFAULT 'Hashad Clinic',
+  clinic_hours TEXT
 );
 CREATE TABLE IF NOT EXISTS doctor_sessions(
   token TEXT PRIMARY KEY,
@@ -147,6 +151,38 @@ CREATE TABLE IF NOT EXISTS doctor_passkeys(
 
 // Seed the single doctor_settings row (no PIN yet — doctor sets it on first use).
 db.prepare(`INSERT OR IGNORE INTO doctor_settings(id, clinic_name) VALUES(1, 'Hashad Clinic')`).run();
+
+// Migrations for databases created before these columns existed.
+for (const [table, col, ddl] of [
+  ['patients', 'pin_hash', 'ALTER TABLE patients ADD COLUMN pin_hash TEXT'],
+  ['patients', 'failed_count', 'ALTER TABLE patients ADD COLUMN failed_count INTEGER NOT NULL DEFAULT 0'],
+  ['patients', 'locked_until', 'ALTER TABLE patients ADD COLUMN locked_until TEXT'],
+  ['doctor_settings', 'clinic_hours', 'ALTER TABLE doctor_settings ADD COLUMN clinic_hours TEXT'],
+]) {
+  const cols = db.prepare(`PRAGMA table_info(${table})`).all().map((c) => c.name);
+  if (!cols.includes(col)) db.exec(ddl);
+}
+
+// Seed the 5 common urology FAQs (section 'all') when the table is empty.
+// The doctor can edit/delete them from the dashboard; they are only seeded
+// once, on an empty table, so a deliberate delete-all re-seeds on restart.
+const FAQ_SEED = [
+  ['إيه أعراض حصوات الكلى؟',
+   'ألم شديد في الجنب أو الظهر ممكن ينزل لتحت، مع غثيان أو دم في البول أو حرقان أثناء التبول. لو الألم شديد أو معاه حرارة أو قيء، لازم تكشف بسرعة.'],
+  ['إيه أعراض التهاب البول؟',
+   'حرقان أثناء التبول، تكرار دخول الحمام، إحساس بعدم إفراغ المثانة، وأحيانًا حرارة أو ألم أسفل البطن. اشرب مية كتير وراجع الدكتور عشان يحدد العلاج المناسب.'],
+  ['إمتى أفحص البروستاتا؟',
+   'الرجال فوق سن الخمسين يفضل يفحصوا البروستاتا دوريًا، وبدري أكتر (من 45 سنة) لو فيه تاريخ عائلي لسرطان البروستاتا أو أعراض بولية مستمرة.'],
+  ['لقيت دم في البول — أعمل إيه؟',
+   'دم في البول لازم يتفحص بسرعة حتى لو ظهر مرة واحدة واختفى — ممكن يكون من حصوة أو التهاب أو سبب تاني محتاج فحص وتحاليل عشان يتحدد.'],
+  ['إمتى أروح الطوارئ فورًا؟',
+   'لو حصل احتباس بول كامل (مش قادر تتبول خالص)، أو ألم شديد لا يطاق، أو حرارة عالية مع ألم في الجنب، أو دم كتير في البول — توجه لأقرب مستشفى فورًا.'],
+];
+if (db.prepare('SELECT COUNT(*) c FROM faqs').get().c === 0) {
+  for (const [q, a] of FAQ_SEED) {
+    db.prepare('INSERT INTO faqs(section, question, answer, created_at) VALUES(?,?,?,?)').run('all', q, a, nowIso());
+  }
+}
 
 function nowIso() { return new Date().toISOString(); }
 

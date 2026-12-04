@@ -18,7 +18,7 @@ const SECTIONS = {
   children: { label: 'أطفال', desc: 'مسالك الأطفال', img: CIRCLE_PHOTOS.children },
   tumors: { label: 'أورام', desc: 'أورام المسالك البولية', img: CIRCLE_PHOTOS.tumors },
   women: { label: 'سيدات', desc: 'مسالك السيدات', img: CIRCLE_PHOTOS.women },
-  andro: { label: 'ذكوره وعقم وبروستاتا', desc: 'ذكوره وعقم وبروستاتا', img: CIRCLE_PHOTOS.andro },
+  andro: { label: 'ذكوره وعقم وبروستاتا', desc: 'صحة الرجل والإنجاب', img: CIRCLE_PHOTOS.andro },
   other: { label: 'اخري', desc: 'باقي شكاوى المسالك', img: CIRCLE_PHOTOS.other },
 };
 
@@ -139,6 +139,13 @@ async function viewHome() {
           <span class="circle"><img class="bg" src="${v.img}" alt="${esc(v.label)}"></span>
           <span class="t">${v.label}</span><span class="d">${v.desc}</span>
         </button>`).join('')}</div>
+      <p class="muted small center">صور الدوائر رسوم توضيحية مولّدة بالذكاء الاصطناعي.</p>
+      <div class="card">
+        <h2>عن العيادة</h2>
+        <p><b>الدكتور:</b> <span class="muted">قريباً</span></p>
+        <p><b>عنوان العيادة:</b> <span class="muted">قريباً</span></p>
+        <p><b>تليفون العيادة:</b> <span class="muted">قريباً</span></p>
+      </div>
       ${ads}
       <div class="card center">
         <p>سجّلت قبل كده؟ <button class="linkbtn" onclick="viewReturning()">دخول برقمي</button></p>
@@ -161,9 +168,12 @@ async function viewRegister() {
     `<div class="wrap"><div class="card">
       <h2>سجّل باسمك ورقم تليفونك</h2>
       <div class="err" id="errbox" style="display:none"></div>
-      <div class="field"><label>الاسم</label><input id="f-name" type="text" placeholder="اسمك الكامل" autocomplete="name"></div>
+      <div class="field"><label>الاسم</label><input id="f-name" type="text" placeholder="اكتب اسمك بالكامل" autocomplete="name"></div>
       <div class="field"><label>رقم الموبايل</label><input id="f-phone" type="tel" dir="ltr" style="text-align:right" placeholder="+201001234567" autocomplete="tel">
-      <div class="hint">بنفس الرقم تقدر ترجع تدخل بعد كده وترجع كل بياناتك.</div></div>
+      <div class="hint">اكتب الرقم بالصيغة الدولية، مثال: +201001234567 — وبنفس الرقم تقدر ترجع تدخل بعد كده وترجع كل بياناتك.</div></div>
+      <div class="field"><label>رمز الدخول (4 أرقام)</label><input id="f-pin" type="password" inputmode="numeric" dir="ltr" style="text-align:right" placeholder="••••" maxlength="4" autocomplete="new-password">
+      <div class="hint">اختار رمز من 4 أرقام — هتحتاجه كل مرة تدخل، واحفظه كويس.</div></div>
+      <div class="field"><label>تأكيد الرمز</label><input id="f-pin2" type="password" inputmode="numeric" dir="ltr" style="text-align:right" placeholder="••••" maxlength="4" autocomplete="new-password"></div>
       <div style="background:#fff8e1;border:1px solid #e0a800;border-radius:10px;padding:12px;margin:14px 0;font-size:15px;line-height:1.8">أي استفسار أونلاين بدون كشف طبي هو نصيحة لا تغني عن الكشف الطبي، وأنه في الحالات الطارئة التوجه لأقرب مستشفى هو الحل الأفضل ١٠٠٪</div>
       <label style="display:flex;gap:8px;align-items:flex-start;font-size:16px;line-height:1.6;margin-bottom:12px;cursor:pointer"><input id="f-agree" type="checkbox" style="width:20px;height:20px;margin-top:3px;flex-shrink:0"> أوافق على ما سبق</label>
       <button class="btn" onclick="doRegister()">دخول</button>
@@ -171,12 +181,25 @@ async function viewRegister() {
     </div></div>`;
   document.getElementById('f-name').focus();
 }
+function normalizePhoneClient(raw) {
+  let s = String(raw || '').trim().replace(/[\s\-()]/g, '');
+  if (s.startsWith('00')) s = '+' + s.slice(2);
+  return s;
+}
 async function doRegister() {
+  // Validation order: name -> phone -> PIN -> consent (the consent error
+  // must not come before empty name/phone).
   const name = document.getElementById('f-name').value.trim();
-  const phone = document.getElementById('f-phone').value.trim();
+  if (name.length < 2) { showErr('اكتب اسمك بالكامل'); return; }
+  const phone = normalizePhoneClient(document.getElementById('f-phone').value);
+  if (!/^\+?[0-9]{7,15}$/.test(phone)) { showErr('اكتب رقم تليفون صحيح بالصيغة الدولية، مثال: +201001234567'); return; }
+  const pin = document.getElementById('f-pin').value.trim();
+  if (!/^[0-9]{4}$/.test(pin)) { showErr('الرمز لازم يكون 4 أرقام بالظبط'); return; }
+  const pin2 = document.getElementById('f-pin2').value.trim();
+  if (pin !== pin2) { showErr('الرمز وتأكيده مش متطابقين'); return; }
   if (!document.getElementById('f-agree').checked) { showErr('لازم توافق على التنبيه الأول عشان تكمل التسجيل'); return; }
   try {
-    const d = await api('/api/patient/register', { method: 'POST', body: { name, phone, section: S.section || 'other', agree: true } });
+    const d = await api('/api/patient/register', { method: 'POST', body: { name, phone, section: S.section || 'other', agree: true, pin, confirmPin: pin2 } });
     S.patientToken = d.token;
     S.patient = d.patient;
     localStorage.setItem('hashad.patientToken', d.token);
@@ -189,17 +212,22 @@ async function viewReturning() {
   app.innerHTML = topbar('دخول برقمك', 'المريض اللي سجّل قبل كده', `<button onclick="viewHome()">رجوع</button>`) +
     `<div class="wrap"><div class="card">
       <h2>دخول برقم تليفونك</h2>
-      <p class="muted">اكتب نفس الرقم اللي سجّلت بيه، وكل بياناتك ومحادثاتك ومواعيدك هترجع.</p>
+      <p class="muted">اكتب نفس الرقم اللي سجّلت بيه والرمز اللي اخترته، وكل بياناتك ومحادثاتك ومواعيدك هترجع.</p>
       <div class="err" id="errbox" style="display:none"></div>
       <div class="field"><label>رقم الموبايل</label><input id="f-phone" type="tel" dir="ltr" style="text-align:right" placeholder="+201001234567"></div>
+      <div class="field"><label>الرمز (4 أرقام)</label><input id="f-pin" type="password" inputmode="numeric" dir="ltr" style="text-align:right" placeholder="••••" maxlength="4" autocomplete="current-password"></div>
       <button class="btn" onclick="doLogin()">دخول</button>
+      <p class="muted small center" style="margin-top:12px">نسيت الرمز؟ ابعت رسالة للعيادة.</p>
     </div></div>`;
   document.getElementById('f-phone').focus();
 }
 async function doLogin() {
-  const phone = document.getElementById('f-phone').value.trim();
+  const phone = normalizePhoneClient(document.getElementById('f-phone').value);
+  const pin = document.getElementById('f-pin').value.trim();
+  if (!/^\+?[0-9]{7,15}$/.test(phone)) { showErr('اكتب رقم تليفون صحيح'); return; }
+  if (!/^[0-9]{4}$/.test(pin)) { showErr('الرمز لازم يكون 4 أرقام'); return; }
   try {
-    const d = await api('/api/patient/login', { method: 'POST', body: { phone } });
+    const d = await api('/api/patient/login', { method: 'POST', body: { phone, pin } });
     S.patientToken = d.token;
     S.patient = d.patient;
     localStorage.setItem('hashad.patientToken', d.token);
@@ -229,7 +257,6 @@ async function viewPatient(tab) {
       <div class="tabs">
         <button class="${S.ptab === 'chat' ? 'on' : ''}" onclick="viewPatient('chat')">المحادثة</button>
         <button class="${S.ptab === 'appts' ? 'on' : ''}" onclick="viewPatient('appts')">مواعيدي</button>
-        <button class="${S.ptab === 'rems' ? 'on' : ''}" onclick="viewPatient('rems')">تذكيراتي</button>
         <button class="${S.ptab === 'faqs' ? 'on' : ''}" onclick="viewPatient('faqs')">الأسئلة الشائعة</button>
         <button class="${S.ptab === 'rate' ? 'on' : ''}" onclick="viewPatient('rate')">قيّم زيارتك</button>
       </div>
@@ -238,11 +265,13 @@ async function viewPatient(tab) {
     </div>`;
   if (S.ptab === 'chat') renderPatientChat();
   else if (S.ptab === 'appts') renderPatientAppts();
-  else if (S.ptab === 'rems') renderPatientRems();
   else if (S.ptab === 'faqs') renderPatientFaqs();
   else renderPatientRate();
 }
+// The department dropdown only shows when no department was chosen on the
+// home page. When the patient picked a circle, that section is used.
 function sectionPicker(current) {
+  if (S.section) return '';
   return `<div class="field"><label>القسم</label><select id="chat-section" onchange="S.chatSection=this.value;renderPatientChat()">
     ${Object.entries(SECTIONS).map(([k, v]) => `<option value="${k}" ${k === current ? 'selected' : ''}>${v.label}</option>`).join('')}
   </select></div>`;
@@ -250,11 +279,13 @@ function sectionPicker(current) {
 async function renderPatientChat() {
   const body = document.getElementById('ptab-body');
   if (!body) return;
-  const sec = S.chatSection;
+  const sec = S.section || S.chatSection;
   let data;
   try { data = await api('/api/patient/conversation?section=' + sec, { token: S.patientToken }); }
   catch (e) { body.innerHTML = `<div class="err">${esc(e.message)}</div>`; return; }
   const chatAds = await loadAds('chat');
+  const okMsg = (S.lastMsgOk && Date.now() - S.lastMsgOk < 15000)
+    ? `<div class="okmsg">تم الاستلام، الدكتور هيرد خلال 24 ساعة</div>` : '';
   const msgs = data.messages.map((m) => {
     const att = m.attachment_url ? `<img class="att" src="${esc(m.attachment_url)}?token=${encodeURIComponent(S.patientToken)}" alt="روشتة">` : '';
     const urg = m.urgent ? '<span class="urgent-tag">طارئة</span>' : '';
@@ -263,6 +294,7 @@ async function renderPatientChat() {
   }).join('') || '<p class="muted center">لسه مفيش رسايل هنا — اكتب شكوتك تحت.</p>';
   body.innerHTML = `
     ${sectionPicker(sec)}
+    ${okMsg}
     <div class="card"><div class="chat" id="chat-box">${msgs}</div></div>
     ${chatAds}
     <div class="chatbox">
@@ -297,7 +329,8 @@ async function sendPatientMessage() {
   const attachmentUrl = attEl ? attEl.getAttribute('data-url') : '';
   if (!body && !attachmentUrl) return;
   try {
-    await api('/api/patient/message', { method: 'POST', token: S.patientToken, body: { section: S.chatSection, body, urgent, attachmentUrl } });
+    await api('/api/patient/message', { method: 'POST', token: S.patientToken, body: { section: S.section || S.chatSection, body, urgent, attachmentUrl } });
+    S.lastMsgOk = Date.now();
     renderPatientChat();
   } catch (e) { showErr(e.message); }
 }
@@ -306,38 +339,90 @@ async function renderPatientAppts() {
   if (!body) return;
   let appts = [];
   try { appts = (await api('/api/patient/appointments', { token: S.patientToken })).appointments; } catch (e) { body.innerHTML = `<div class="err">${esc(e.message)}</div>`; return; }
-  body.innerHTML = `
-    <div class="card"><h2>احجز معاد</h2>
+  let hours = null;
+  try { hours = await api('/api/clinic-hours'); } catch { hours = null; }
+  const okMsg = (S.lastAppt && Date.now() - S.lastAppt.at < 15000)
+    ? `<div class="okmsg">تم الحجز — ${fmtTime(S.lastAppt.datetime)}</div>` : '';
+  // The department dropdown only shows when no department was chosen on
+  // the home page; otherwise the chosen section is used.
+  const sectionField = S.section ? '' : `<div class="field"><label>القسم</label><select id="b-section">
+    ${Object.entries(SECTIONS).map(([k, v]) => `<option value="${k}" ${k === S.chatSection ? 'selected' : ''}>${v.label}</option>`).join('')}
+  </select></div>`;
+  let bookingHtml;
+  if (!hours || !hours.set) {
+    bookingHtml = `<div class="card"><h2>احجز معاد</h2><p class="muted">مواعيد العيادة قريباً</p></div>`;
+  } else {
+    bookingHtml = `<div class="card"><h2>احجز معاد</h2>
       <div class="err" id="errbox" style="display:none"></div>
-      <div class="field"><label>القسم</label><select id="b-section">
-        ${Object.entries(SECTIONS).map(([k, v]) => `<option value="${k}" ${k === S.chatSection ? 'selected' : ''}>${v.label}</option>`).join('')}
-      </select></div>
-      <div class="field"><label>التاريخ والوقت</label><input id="b-dt" type="datetime-local"></div>
-      <button class="btn" onclick="bookAppt()">احجز</button>
-      <p class="muted small">المعاد لازم يكون في المستقبل، ومينفعش تحجز نفس المعاد مرتين.</p>
-    </div>
+      ${sectionField}
+      <div class="field"><label>اليوم</label><div class="dayrow" id="slot-days"></div></div>
+      <div class="field"><label>الوقت المتاح</label><div class="slotrow" id="slot-times"><p class="muted">اختار اليوم الأول.</p></div></div>
+      <button class="btn" id="book-btn" onclick="bookAppt()" disabled>احجز</button>
+      <p class="muted small">المواعيد المتاحة بس هي اللي بتظهر — المعاد المحجوز أو اللي عدى مش بيظهر.</p>
+    </div>`;
+  }
+  body.innerHTML = `
+    ${okMsg}
+    ${bookingHtml}
     <h3>مواعيدي</h3>
     ${appts.length ? appts.map((a) => `
       <div class="item"><div class="spread"><div><div class="title">${esc(SECTIONS[a.section]?.label || a.section)}</div>
       <div class="meta">${fmtTime(a.datetime)} — ${a.status === 'pending' ? 'في الانتظار' : a.status === 'confirmed' ? 'مؤكد' : 'ملغي'}</div></div>
       ${(a.status === 'pending' || a.status === 'confirmed') ? `<button class="btn small danger" onclick="cancelAppt(${a.id})">إلغاء</button>` : ''}</div></div>`).join('')
     : '<p class="muted">مفيش مواعيد لسه.</p>'}`;
+  if (hours && hours.set) initSlotPicker(hours);
 }
-async function renderPatientRems() {
-  const body = document.getElementById('ptab-body');
-  if (!body) return;
-  let rems = [];
-  try { rems = (await api('/api/patient/reminders', { token: S.patientToken })).reminders; } catch (e) { body.innerHTML = `<div class="err">${esc(e.message)}</div>`; return; }
-  body.innerHTML = rems.length ? rems.map((r) => `
-    <div class="item"><div class="title">${r.kind === 'med' ? '💊 دواء' : '🗓️ متابعة'}</div>
-    <div>${esc(r.text)}</div><div class="meta">${fmtTime(r.due_at)}</div></div>`).join('')
-    : '<p class="muted center">مفيش تذكيرات ليك دلوقتي — الدكتور هيبعتلك تذكير بمعاد الدوا أو المتابعة.</p>';
+function initSlotPicker(hours) {
+  const wrap = document.getElementById('slot-days');
+  if (!wrap) return;
+  const today = new Date();
+  let html = '';
+  for (let i = 0; i < 14; i++) {
+    const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() + i);
+    const ds = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const open = hours.days.includes(d.getDay());
+    const label = d.toLocaleDateString('ar-EG-u-nu-latn', { weekday: 'short', day: 'numeric', month: 'short' });
+    html += `<button class="daybtn" ${open ? '' : 'disabled'} onclick="pickSlotDay(this, '${ds}')">${label}</button>`;
+  }
+  wrap.innerHTML = html;
+}
+function pickSlotDay(el, ds) {
+  document.querySelectorAll('.daybtn').forEach((b) => b.classList.remove('on'));
+  el.classList.add('on');
+  S.slotDay = ds;
+  loadSlotsForDay(ds);
+}
+async function loadSlotsForDay(dateStr) {
+  const box = document.getElementById('slot-times');
+  if (!box) return;
+  box.innerHTML = '<p class="muted">جارٍ تحميل المواعيد…</p>';
+  S.slotTime = null;
+  const btn = document.getElementById('book-btn');
+  if (btn) btn.disabled = true;
+  let data;
+  try { data = await api('/api/patient/slots?date=' + dateStr, { token: S.patientToken }); }
+  catch (e) { box.innerHTML = `<div class="err">${esc(e.message)}</div>`; return; }
+  if (!data.slots.length) { box.innerHTML = '<p class="muted">مفيش مواعيد متاحة في اليوم ده — جرّب يوم تاني.</p>'; return; }
+  box.innerHTML = data.slots.map((s) => {
+    const t = s.datetime.slice(11, 16);
+    return `<button class="slotbtn" onclick="pickSlot(this, '${s.datetime}')">${t}</button>`;
+  }).join('');
+}
+function pickSlot(el, dt) {
+  document.querySelectorAll('.slotbtn').forEach((b) => b.classList.remove('on'));
+  el.classList.add('on');
+  S.slotTime = dt;
+  const btn = document.getElementById('book-btn');
+  if (btn) btn.disabled = false;
 }
 async function bookAppt() {
-  const section = document.getElementById('b-section').value;
-  const datetime = document.getElementById('b-dt').value;
+  const section = S.section || (document.getElementById('b-section') ? document.getElementById('b-section').value : 'other');
+  const datetime = S.slotTime;
+  if (!datetime) { showErr('اختار اليوم والوقت الأول'); return; }
   try {
     await api('/api/patient/appointments', { method: 'POST', token: S.patientToken, body: { section, datetime } });
+    S.lastAppt = { datetime, at: Date.now() };
+    S.slotTime = null;
     renderPatientAppts();
   } catch (e) { showErr(e.message); }
 }
@@ -350,10 +435,11 @@ async function renderPatientFaqs() {
   const body = document.getElementById('ptab-body');
   if (!body) return;
   let faqs = [];
-  try { faqs = (await api('/api/faqs?section=' + S.chatSection)).faqs; } catch { /* ignore */ }
-  body.innerHTML = faqs.length ? faqs.map((f) => `
+  try { faqs = (await api('/api/faqs?section=' + (S.section || S.chatSection))).faqs; } catch { /* ignore */ }
+  body.innerHTML = `<p class="muted small">الإجابات دي معلومات عامة ولا تغني عن الكشف الطبي.</p>` +
+    (faqs.length ? faqs.map((f) => `
     <div class="item"><div class="title">${esc(f.question)}</div><div style="margin-top:6px;line-height:1.7">${esc(f.answer)}</div></div>`).join('')
-    : '<p class="muted center">لسه مفيش أسئلة شائعة في القسم ده.</p>';
+    : '<p class="muted center">لسه مفيش أسئلة شائعة في القسم ده.</p>');
 }
 function renderPatientRate() {
   const body = document.getElementById('ptab-body');
@@ -386,7 +472,20 @@ async function goDoctorLogin() {
   stopPoll();
   S.view = 'doctorLogin';
   let status;
-  try { status = await api('/api/doctor/status'); } catch { status = { hasPin: true }; }
+  try { status = await api('/api/doctor/status'); }
+  catch {
+    // Never guess hasPin on a failed status call — the old default (true)
+    // showed the wrong screen when no PIN was set at all.
+    S.hasPin = null;
+    S.pin = '';
+    app.innerHTML = topbar('دخول الدكتور', 'Hashad Clinic', `<button onclick="viewHome()">رجوع</button>`) +
+      `<div class="wrap"><div class="card center">
+        <h2>مقدرتش أجيب حالة الدخول</h2>
+        <p class="muted">تحقق من النت وحاول تاني.</p>
+        <button class="btn" onclick="goDoctorLogin()">حاول تاني</button>
+      </div></div>`;
+    return;
+  }
   S.hasPin = status.hasPin;
   S.pin = '';
   app.innerHTML = topbar('دخول الدكتور', 'Hashad Clinic', `<button onclick="viewHome()">رجوع</button>`) +
@@ -425,7 +524,13 @@ async function pinSubmit() {
     sessionStorage.setItem('hashad.doctorToken', d.token);
     S.pin = '';
     goDoctor('dash');
-  } catch (e) { showErr(e.message); pinClear(); }
+  } catch (e) {
+    // The PIN was wiped (e.g. a redeploy) between the status check and the
+    // submit: switch to the first-time setup screen instead of failing.
+    if (e.data && e.data.error === 'no_pin') { S.hasPin = false; S.pin = ''; goDoctorLogin(); return; }
+    if (e.data && e.data.error === 'already_set') { S.hasPin = true; S.pin = ''; goDoctorLogin(); return; }
+    showErr(e.message); pinClear();
+  }
 }
 async function loginWithFingerprint() {
   try {
@@ -572,7 +677,14 @@ async function openPatientFile(patientId) {
     const p = d.patient;
     b.innerHTML = `
       <button class="linkbtn" onclick="goDoctor('inbox')">← رجوع</button>
-      <div class="card"><h2>الملف الطبي — ${esc(p.name)}</h2><p class="muted">${esc(p.phone)} — مسجل من ${fmtDate(p.created_at)}</p><div style="margin-top:8px"><button class="btn small danger" onclick="deletePatient(${p.id}, '${esc(p.name).replace(/'/g, "")}')">حذف المريض وكل بياناته</button></div></div>
+      <div class="card"><h2>الملف الطبي — ${esc(p.name)}</h2><p class="muted">${esc(p.phone)} — مسجل من ${fmtDate(p.created_at)}</p>
+      <div style="margin-top:8px" class="rowflex"><button class="btn small danger" onclick="deletePatient(${p.id}, '${esc(p.name).replace(/'/g, "")}')">حذف المريض وكل بياناته</button></div>
+      <div style="margin-top:12px;border-top:1px solid var(--line);padding-top:12px">
+        <div class="field"><label>إعادة تعيين رمز المريض (لو نسي رمزه)</label>
+        <div class="rowflex"><input id="reset-pin" type="password" inputmode="numeric" dir="ltr" style="text-align:right;flex:1" placeholder="••••" maxlength="4">
+        <button class="btn small" onclick="resetPatientPin(${p.id})">تعيين رمز جديد</button></div>
+        <div class="hint">الرمز الجديد لازم يكون 4 أرقام — بلّغ المريض بيه، والرمز القديم هيتلغي.</div></div>
+      </div></div>
       <h3>الحالات والزيارات</h3>
       ${d.cases.length ? d.cases.map((c) => `
         <div class="item"><div class="title">${esc(c.diagnosis || 'حالة بدون تشخيص')} <span class="badge grey">${esc(SECTIONS[c.section]?.label || '')}</span></div>
@@ -642,6 +754,16 @@ async function deletePatient(patientId, name) {
   if (!confirm('تحذف المريض ' + name + ' وكل بياناته (الحالات والرسايل والمواعيد)؟ مفيش تراجع.')) return;
   try { await docApi('/api/doctor/patient/' + patientId, { method: 'DELETE' }); goDoctor('cases'); }
   catch (e) { showErr(e.message); }
+}
+async function resetPatientPin(patientId) {
+  const pin = document.getElementById('reset-pin').value.trim();
+  if (!/^[0-9]{4}$/.test(pin)) { showErr('الرمز الجديد لازم يكون 4 أرقام بالظبط'); return; }
+  if (!confirm('تعيّن الرمز الجديد ده للمريض؟ الرمز القديم هيتلغي وهيتسجل خروجه من كل الأجهزة.')) return;
+  try {
+    await docApi('/api/doctor/patient/' + patientId + '/reset-pin', { method: 'POST', body: { pin } });
+    alert('اتعيّن الرمز الجديد للمريض — بلّغه بيه');
+    openPatientFile(patientId);
+  } catch (e) { showErr(e.message); }
 }
 async function deleteCase(caseId, patientId) {
   if (!confirm('تحذف الحالة دي وزياراتها؟ مفيش تراجع.')) return;
@@ -859,6 +981,23 @@ async function renderDocSettings(b) {
         ? `<button class="btn" onclick="registerFingerprint()">تسجيل بصمة جديدة</button>`
         : `<p class="err">المتصفح ده مش بيدعم البصمة (WebAuthn) — ادخل بالرمز.</p>`}
     </div>
+    <div class="card"><h2>مواعيد العيادة</h2>${errBox()}
+      <p class="muted">ظبط أيام وساعات العيادة — المرضى هيشوفوا المواعيد المتاحة بس، والمواعيد المحجوزة أو اللي عدت مش بتظهر. لو سبتها فاضية، الحجز هيظهر للمرضى "مواعيد العيادة قريباً".</p>
+      <div class="field"><label>أيام العيادة</label>
+        <div class="daypick" id="hours-days">
+          ${[[6, 'السبت'], [0, 'الأحد'], [1, 'الاثنين'], [2, 'الثلاثاء'], [3, 'الأربعاء'], [4, 'الخميس'], [5, 'الجمعة']].map(([d, l]) => `<label class="daycheck"><input type="checkbox" value="${d}"> ${l}</label>`).join('')}
+        </div></div>
+      <div class="rowflex">
+        <div class="field" style="flex:1"><label>من الساعة</label><input id="hours-start" type="time" value="17:00"></div>
+        <div class="field" style="flex:1"><label>لحد الساعة</label><input id="hours-end" type="time" value="21:00"></div>
+      </div>
+      <div class="field"><label>مدة الكشف (دقيقة)</label><select id="hours-slot"><option value="15">15 دقيقة</option><option value="20">20 دقيقة</option><option value="30" selected>30 دقيقة</option><option value="45">45 دقيقة</option><option value="60">60 دقيقة</option></select></div>
+      <div class="rowflex">
+        <button class="btn" style="flex:1" onclick="saveClinicHours()">حفظ المواعيد</button>
+        <button class="btn ghost" style="flex:1" onclick="clearClinicHours()">مسح المواعيد (قريباً)</button>
+      </div>
+      <p class="muted small" id="hours-current">جارٍ تحميل المواعيد الحالية…</p>
+    </div>
     <div class="card"><h2>اسم العيادة</h2>${errBox()}
       <div class="field"><label>الاسم الظاهر للمرضى</label><input id="clinic-name" value=""></div>
       <button class="btn" onclick="saveClinicName()">حفظ الاسم</button>
@@ -884,6 +1023,21 @@ async function renderDocSettings(b) {
     const st = await docApi('/api/doctor/status');
     const cn = document.getElementById('clinic-name');
     if (cn) cn.value = st.clinicName || '';
+  } catch { /* ignore */ }
+  // Load current clinic hours into the form.
+  try {
+    const h = await api('/api/clinic-hours');
+    const cur = document.getElementById('hours-current');
+    if (h.set) {
+      document.querySelectorAll('#hours-days input[type=checkbox]').forEach((cb) => { cb.checked = h.days.includes(parseInt(cb.value, 10)); });
+      const st = document.getElementById('hours-start'); if (st) st.value = h.start;
+      const en = document.getElementById('hours-end'); if (en) en.value = h.end;
+      const sl = document.getElementById('hours-slot'); if (sl) sl.value = String(h.slotMinutes);
+      const dayNames = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+      if (cur) cur.textContent = 'المواعيد الحالية: ' + h.days.map((d) => dayNames[d]).join('، ') + ' — من ' + h.start + ' لحد ' + h.end + ' — كل ' + h.slotMinutes + ' دقيقة.';
+    } else if (cur) {
+      cur.textContent = 'المواعيد مش متظبطة — الحجز ظاهر للمرضى "مواعيد العيادة قريباً".';
+    }
   } catch { /* ignore */ }
   try {
     const pk = await docApi('/api/doctor/webauthn/passkeys');
@@ -912,6 +1066,25 @@ async function saveClinicName() {
   try {
     await docApi('/api/doctor/settings', { method: 'POST', body: { clinicName: document.getElementById('clinic-name').value } });
     alert('اتحفظ اسم العيادة');
+  } catch (e) { showErr(e.message); }
+}
+async function saveClinicHours() {
+  const days = [...document.querySelectorAll('#hours-days input[type=checkbox]:checked')].map((cb) => parseInt(cb.value, 10));
+  const start = document.getElementById('hours-start').value;
+  const end = document.getElementById('hours-end').value;
+  const slotMinutes = parseInt(document.getElementById('hours-slot').value, 10);
+  try {
+    await docApi('/api/doctor/settings', { method: 'POST', body: { clinicHours: { days, start, end, slotMinutes } } });
+    alert('اتحفظت مواعيد العيادة');
+    renderDocSettings(document.getElementById('doc-body'));
+  } catch (e) { showErr(e.message); }
+}
+async function clearClinicHours() {
+  if (!confirm('تمسح مواعيد العيادة؟ الحجز هيرجع يظهر "قريباً" للمرضى.')) return;
+  try {
+    await docApi('/api/doctor/settings', { method: 'POST', body: { clinicHours: null } });
+    alert('اتمسحت مواعيد العيادة');
+    renderDocSettings(document.getElementById('doc-body'));
   } catch (e) { showErr(e.message); }
 }
 async function downloadBackup() {
@@ -959,9 +1132,15 @@ async function enablePush() {
 }
 
 // ---------------- INIT ----------------
+function fadeBoot() {
+  const boot = document.querySelector('.boot');
+  if (!boot) return Promise.resolve();
+  boot.classList.add('fade-out');
+  return new Promise((r) => setTimeout(r, 300));
+}
 (async function init() {
   // Private doctor entry: only via the #doctor link, never shown in the UI.
-  if (location.hash === '#doctor') { goDoctorLogin(); return; }
+  if (location.hash === '#doctor') { await fadeBoot(); goDoctorLogin(); return; }
   window.addEventListener('hashchange', () => {
     if (location.hash === '#doctor') goDoctorLogin();
   });
@@ -969,9 +1148,11 @@ async function enablePush() {
     try {
       const me = await api('/api/patient/me', { token: S.patientToken });
       S.patient = me.patient;
+      await fadeBoot();
       viewPatient('chat');
       return;
     } catch { S.patientToken = ''; localStorage.removeItem('hashad.patientToken'); }
   }
+  await fadeBoot();
   viewHome();
 })();

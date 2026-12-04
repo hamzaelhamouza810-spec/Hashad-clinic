@@ -6,7 +6,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { db, nowIso, DATA_DIR } = require('./db');
-const { normalizePhone, isValidPhone, hashPin, verifyPin, isValidPin, newToken, rateLimit } = require('./auth');
+const { normalizePhone, isValidPhone, hashPin, verifyPin, isValidPin, isValidPatientPin, newToken, rateLimit } = require('./auth');
 const push = require('./push');
 const webauthn = require('./webauthn');
 
@@ -90,6 +90,50 @@ function doctorSettings() {
   return db.prepare('SELECT * FROM doctor_settings WHERE id = 1').get();
 }
 
+// ---------- clinic hours / booking slots ----------
+// Stored as JSON in doctor_settings.clinic_hours:
+// { days: [0..6] (0=Sunday), start: 'HH:MM', end: 'HH:MM', slotMinutes: 15|20|30|45|60 }
+// NULL / invalid = not set yet: booking shows "مواعيد العيادة قريباً".
+function clinicHours() {
+  const s = doctorSettings();
+  if (!s.clinic_hours) return null;
+  try { const h = JSON.parse(s.clinic_hours); return validHours(h) ? h : null; } catch { return null; }
+}
+function validHours(h) {
+  if (!h || typeof h !== 'object') return false;
+  if (!Array.isArray(h.days) || !h.days.length) return false;
+  if (!h.days.every((d) => Number.isInteger(d) && d >= 0 && d <= 6)) return false;
+  if (!/^\d{2}:\d{2}$/.test(h.start || '') || !/^\d{2}:\d{2}$/.test(h.end || '')) return false;
+  if (![10, 15, 20, 30, 45, 60].includes(h.slotMinutes)) return false;
+  return h.start < h.end;
+}
+function slotsForDate(dateStr, h) {
+  // 'YYYY-MM-DD' -> array of slot-start strings 'YYYY-MM-DDTHH:MM'.
+  const d = new Date(dateStr + 'T00:00:00');
+  if (isNaN(d.getTime())) return [];
+  if (!h.days.includes(d.getDay())) return [];
+  const toMin = (t) => { const [a, b] = t.split(':').map(Number); return a * 60 + b; };
+  const slots = [];
+  let t = toMin(h.start);
+  const endT = toMin(h.end);
+  while (t + h.slotMinutes <= endT) {
+    slots.push(`${dateStr}T${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`);
+    t += h.slotMinutes;
+  }
+  return slots;
+}
+function isOnSlotGrid(dtKey, h) {
+  // dtKey 'YYYY-MM-DDTHH:MM' must be a clinic-day slot start inside the hours.
+  const [dateStr, time] = dtKey.split('T');
+  if (!dateStr || !time) return false;
+  return slotsForDate(dateStr, h).includes(dtKey);
+}
+function slotTaken(dtKey) {
+  // One doctor, one patient at a time: a slot is taken if ANY pending/
+  // confirmed appointment exists at that minute, in any section.
+  return !!db.prepare(`SELECT id FROM appointments WHERE substr(datetime,1,16)=? AND status IN ('pending','confirmed')`).get(dtKey);
+}
+
 // ---------- conversations / messages ----------
 function getOrCreateConversation(patientId, section) {
   const existing = db.prepare('SELECT * FROM conversations WHERE patient_id = ? AND section = ?').get(patientId, section);
@@ -153,6 +197,11 @@ async function handleApi(req, res, pathname, method, query) {
   if (pathname === '/api/vapid-public-key' && method === 'GET') {
     return sendJson(res, 200, { publicKey: push.publicKey() });
   }
+  if (pathname === '/api/clinic-hours' && method === 'GET') {
+    const h = clinicHours();
+    if (!h) return sendJson(res, 200, { set: false });
+    return sendJson(res, 200, { set: true, days: h.days, start: h.start, end: h.end, slotMinutes: h.slotMinutes });
+  }
   if (pathname === '/api/faqs' && method === 'GET') {
     const section = query.section && SECTIONS[query.section] ? query.section : null;
     const rows = section
@@ -176,6 +225,9 @@ async function handleApi(req, res, pathname, method, query) {
   }
 
   // ----- patient register / login -----
+  // Registration picks a 4-digit PIN (stored hashed, never plain text).
+  // Login needs phone + PIN. 5 wrong PINs lock the account for 15 minutes
+  // (same pattern as the doctor login).
   if (pathname === '/api/patient/register' && method === 'POST') {
     if (rateLimit('reg:' + ip, 20, 60000)) return sendJson(res, 429, { error: 'too_many', message: 'محاولات كتير — جرّب بعد دقيقة' });
     const body = await readBody(req);
@@ -186,11 +238,13 @@ async function handleApi(req, res, pathname, method, query) {
     if (name.length < 2) return sendJson(res, 400, { error: 'bad_name', message: 'اكتب اسمك' });
     if (!SECTIONS[section]) return sendJson(res, 400, { error: 'bad_section', message: 'اختار القسم' });
     if (!isValidPhone(phone)) return sendJson(res, 400, { error: 'bad_phone', message: 'اكتب رقم تليفون صحيح' });
-    let patient = db.prepare('SELECT * FROM patients WHERE phone=?').get(phone);
-    if (!patient) {
-      const r = db.prepare('INSERT INTO patients(name, phone, created_at, last_seen) VALUES(?,?,?,?)').run(name, phone, nowIso(), nowIso());
-      patient = db.prepare('SELECT * FROM patients WHERE id=?').get(r.lastInsertRowid);
-    }
+    const pin = String(body.pin || '');
+    if (!isValidPatientPin(pin)) return sendJson(res, 400, { error: 'bad_pin', message: 'الرمز لازم يكون 4 أرقام بالظبط' });
+    if (pin !== String(body.confirmPin || '')) return sendJson(res, 400, { error: 'pin_mismatch', message: 'الرمز وتأكيده مش متطابقين' });
+    const existing = db.prepare('SELECT * FROM patients WHERE phone=?').get(phone);
+    if (existing) return sendJson(res, 409, { error: 'already_registered', message: 'الرقم ده مسجل قبل كده — ادخل برقمك والرمز' });
+    const r = db.prepare('INSERT INTO patients(name, phone, pin_hash, created_at, last_seen) VALUES(?,?,?,?,?)').run(name, phone, hashPin(pin), nowIso(), nowIso());
+    const patient = db.prepare('SELECT * FROM patients WHERE id=?').get(r.lastInsertRowid);
     getOrCreateConversation(patient.id, section);
     const token = createPatientSession(patient.id);
     return sendJson(res, 200, { token, patient: { id: patient.id, name: patient.name, phone: patient.phone } });
@@ -199,8 +253,24 @@ async function handleApi(req, res, pathname, method, query) {
     if (rateLimit('plogin:' + ip, 20, 60000)) return sendJson(res, 429, { error: 'too_many', message: 'محاولات كتير — جرّب بعد دقيقة' });
     const body = await readBody(req);
     const phone = normalizePhone(body.phone);
+    const pin = String(body.pin || '');
     const patient = db.prepare('SELECT * FROM patients WHERE phone=?').get(phone);
     if (!patient) return sendJson(res, 404, { error: 'not_found', message: 'الرقم ده مش مسجل — سجّل أول مرة باسمك ورقمك' });
+    if (!patient.pin_hash) return sendJson(res, 400, { error: 'no_pin', message: 'الحساب ده من غير رمز — تواصل مع العيادة عشان يظبطولك رمز' });
+    if (patient.locked_until && new Date(patient.locked_until).getTime() > Date.now()) {
+      return sendJson(res, 423, { error: 'locked', message: 'محاولات غلط كتير — جرّب بعد 15 دقيقة' });
+    }
+    if (!verifyPin(pin, patient.pin_hash)) {
+      const fails = (patient.failed_count || 0) + 1;
+      if (fails >= 5) {
+        db.prepare('UPDATE patients SET failed_count=0, locked_until=? WHERE id=?')
+          .run(new Date(Date.now() + 15 * 60 * 1000).toISOString(), patient.id);
+        return sendJson(res, 423, { error: 'locked', message: 'محاولات غلط كتير — جرّب بعد 15 دقيقة' });
+      }
+      db.prepare('UPDATE patients SET failed_count=? WHERE id=?').run(fails, patient.id);
+      return sendJson(res, 401, { error: 'bad_pin', message: 'الرمز غلط' });
+    }
+    db.prepare('UPDATE patients SET failed_count=0, locked_until=NULL WHERE id=?').run(patient.id);
     const token = createPatientSession(patient.id);
     return sendJson(res, 200, { token, patient: { id: patient.id, name: patient.name, phone: patient.phone } });
   }
@@ -276,19 +346,33 @@ async function handleApi(req, res, pathname, method, query) {
       const rows = db.prepare('SELECT * FROM appointments WHERE patient_id=? ORDER BY datetime DESC').all(patient.id);
       return sendJson(res, 200, { appointments: rows });
     }
+    if (pathname === '/api/patient/slots' && method === 'GET') {
+      // Available slots for one day: ?date=YYYY-MM-DD. Past slots and
+      // already-taken slots are excluded; a non-clinic day returns [].
+      const h = clinicHours();
+      if (!h) return sendJson(res, 200, { set: false, slots: [] });
+      const dateStr = String(query.date || '');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return sendJson(res, 400, { error: 'bad_date' });
+      const slots = slotsForDate(dateStr, h)
+        .filter((s) => new Date(s + ':00').getTime() > Date.now())
+        .filter((s) => !slotTaken(s));
+      return sendJson(res, 200, { set: true, slots: slots.map((s) => ({ datetime: s })) });
+    }
     if (pathname === '/api/patient/appointments' && method === 'POST') {
       const body = await readBody(req);
       const section = String(body.section || '');
       const dtRaw = String(body.datetime || '');
       if (!SECTIONS[section]) return sendJson(res, 400, { error: 'bad_section' });
+      const h = clinicHours();
+      if (!h) return sendJson(res, 400, { error: 'hours_not_set', message: 'مواعيد العيادة قريباً' });
       const dt = new Date(dtRaw);
       if (isNaN(dt.getTime())) return sendJson(res, 400, { error: 'bad_date', message: 'اختار معاد صحيح' });
       if (dt.getTime() <= Date.now()) return sendJson(res, 400, { error: 'past', message: 'المعاد ده عدى — اختار معاد جاي' });
       const dtKey = dtRaw.slice(0, 16);
+      if (!isOnSlotGrid(dtKey, h)) return sendJson(res, 400, { error: 'bad_slot', message: 'المعاد ده مش من المواعيد المتاحة — اختار من المواعيد المعروضة' });
       const mine = db.prepare(`SELECT id FROM appointments WHERE patient_id=? AND substr(datetime,1,16)=? AND status IN ('pending','confirmed')`).get(patient.id, dtKey);
       if (mine) return sendJson(res, 400, { error: 'duplicate', message: 'عندك حجز في نفس المعاد ده' });
-      const clash = db.prepare(`SELECT id FROM appointments WHERE section=? AND substr(datetime,1,16)=? AND status IN ('pending','confirmed')`).get(section, dtKey);
-      if (clash) return sendJson(res, 400, { error: 'slot_taken', message: 'المعاد ده محجوز — اختار معاد تاني' });
+      if (slotTaken(dtKey)) return sendJson(res, 400, { error: 'slot_taken', message: 'المعاد ده محجوز — اختار معاد تاني' });
       const r = db.prepare(`INSERT INTO appointments(patient_id, section, datetime, status, created_at) VALUES(?,?,?,?,?)`)
         .run(patient.id, section, dtKey, 'pending', nowIso());
       return sendJson(res, 200, { appointment: db.prepare('SELECT * FROM appointments WHERE id=?').get(r.lastInsertRowid) });
@@ -417,7 +501,34 @@ async function handleDoctor(req, res, pathname, method, query) {
     const body = await readBody(req);
     const name = String(body.clinicName || '').trim().slice(0, 100);
     if (name) db.prepare('UPDATE doctor_settings SET clinic_name=? WHERE id=1').run(name);
-    return sendJson(res, 200, { ok: true, clinicName: doctorSettings().clinic_name });
+    let hours = clinicHours();
+    if (body.clinicHours !== undefined) {
+      const h = body.clinicHours;
+      if (h === null) {
+        db.prepare('UPDATE doctor_settings SET clinic_hours=NULL WHERE id=1').run();
+        hours = null;
+      } else if (validHours(h)) {
+        db.prepare('UPDATE doctor_settings SET clinic_hours=? WHERE id=1').run(JSON.stringify(h));
+        hours = h;
+      } else {
+        return sendJson(res, 400, { error: 'bad_hours', message: 'مواعيد العيادة مش صحيحة — اختار يوم واحد على الأقل ووقت بداية قبل النهاية' });
+      }
+    }
+    return sendJson(res, 200, { ok: true, clinicName: doctorSettings().clinic_name, clinicHours: hours });
+  }
+  const resetPinMatch = pathname.match(/^\/api\/doctor\/patient\/(\d+)\/reset-pin$/);
+  if (resetPinMatch && method === 'POST') {
+    // Doctor-side patient PIN reset (approved by the user 2026-12-04):
+    // a patient who forgot their PIN cannot log in or re-register, so the
+    // doctor sets a new 4-digit PIN for them from the patient file.
+    const p = db.prepare('SELECT * FROM patients WHERE id=?').get(resetPinMatch[1]);
+    if (!p) return sendJson(res, 404, { error: 'not_found' });
+    const body = await readBody(req);
+    const pin = String(body.pin || '');
+    if (!isValidPatientPin(pin)) return sendJson(res, 400, { error: 'bad_pin', message: 'الرمز الجديد لازم يكون 4 أرقام بالظبط' });
+    db.prepare('UPDATE patients SET pin_hash=?, failed_count=0, locked_until=NULL WHERE id=?').run(hashPin(pin), p.id);
+    db.prepare('DELETE FROM patient_sessions WHERE patient_id=?').run(p.id);
+    return sendJson(res, 200, { ok: true });
   }
   // ----- backup / restore (doctor only) -----
   // Render's free tier has an ephemeral filesystem: data written to disk is
@@ -450,7 +561,7 @@ async function handleDoctor(req, res, pathname, method, query) {
           db.prepare(`INSERT OR REPLACE INTO ${t}(${cols.join(',')}) VALUES(${cols.map(() => '?').join(',')})`).run(...vals);
         }
       };
-      restoreTable('patients', ['id', 'name', 'phone', 'created_at', 'last_seen']);
+      restoreTable('patients', ['id', 'name', 'phone', 'pin_hash', 'failed_count', 'locked_until', 'created_at', 'last_seen']);
       restoreTable('conversations', ['id', 'patient_id', 'section', 'created_at', 'last_notified_at']);
       restoreTable('messages', ['id', 'conversation_id', 'sender', 'body', 'urgent', 'attachment_url', 'read_by_doctor', 'read_by_patient', 'created_at']);
       restoreTable('cases', ['id', 'patient_id', 'name', 'phone', 'age', 'section', 'diagnosis', 'notes', 'followup_date', 'created_at', 'updated_at']);
@@ -465,6 +576,7 @@ async function handleDoctor(req, res, pathname, method, query) {
       restoreTable('doctor_passkeys', ['id', 'credential_id', 'public_key', 'counter', 'transports', 'created_at']);
       const ds = (backup.tables.doctor_settings || [])[0];
       if (ds && ds.clinic_name) db.prepare('UPDATE doctor_settings SET clinic_name=? WHERE id=1').run(ds.clinic_name);
+      if (ds && ds.clinic_hours) db.prepare('UPDATE doctor_settings SET clinic_hours=? WHERE id=1').run(ds.clinic_hours);
       if (backup.vapid && backup.vapid.publicKey && backup.vapid.privateKey) {
         fs.writeFileSync(path.join(DATA_DIR, 'vapid.json'), JSON.stringify(backup.vapid), { mode: 0o600 });
       }

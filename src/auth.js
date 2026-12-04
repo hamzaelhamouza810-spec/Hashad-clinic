@@ -33,6 +33,10 @@ function verifyPin(pin, stored) {
 function isValidPin(pin) {
   return typeof pin === 'string' && /^[0-9]{4,8}$/.test(pin);
 }
+// Patient PIN: exactly 4 digits, chosen at registration.
+function isValidPatientPin(pin) {
+  return typeof pin === 'string' && /^[0-9]{4}$/.test(pin);
+}
 
 // ---- Session tokens ----
 function newToken() {
@@ -57,4 +61,4 @@ setInterval(() => {
   for (const [k, b] of buckets) if (now > b.resetAt) buckets.delete(k);
 }, 60000).unref();
 
-module.exports = { normalizePhone, isValidPhone, hashPin, verifyPin, isValidPin, newToken, rateLimit };
+module.exports = { normalizePhone, isValidPhone, hashPin, verifyPin, isValidPin, isValidPatientPin, newToken, rateLimit };
