@@ -598,6 +598,11 @@ async function handleDoctor(req, res, pathname, method, query) {
       return sendJson(res, 400, { error: 'bad_subscription' });
     }
   }
+  if (pathname === '/api/doctor/push-unsubscribe' && method === 'POST') {
+    const body = await readBody(req);
+    const removed = push.removeSubscription(body && body.endpoint);
+    return sendJson(res, 200, { ok: true, removed });
+  }
   if (pathname === '/api/doctor/push-status' && method === 'GET') {
     const n = db.prepare('SELECT COUNT(*) c FROM push_subscriptions').get().c;
     return sendJson(res, 200, { subscriptions: n });

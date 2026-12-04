@@ -55,6 +55,13 @@ function listSubscriptions() {
   return db.prepare('SELECT endpoint, p256dh, auth FROM push_subscriptions').all();
 }
 
+// Delete one stored subscription by endpoint (used when the browser drops a
+// stale subscription made with an older VAPID key). Returns rows removed.
+function removeSubscription(endpoint) {
+  if (!endpoint) return 0;
+  return db.prepare('DELETE FROM push_subscriptions WHERE endpoint = ?').run(endpoint).changes;
+}
+
 // Send an emergency push to every subscribed doctor browser.
 // Returns { sent, failed, removed } — never throws.
 async function notifyEmergency(patientName, sectionLabel) {
@@ -84,4 +91,4 @@ async function notifyEmergency(patientName, sectionLabel) {
   return { sent, failed, removed, total: subs.length };
 }
 
-module.exports = { publicKey, saveSubscription, notifyEmergency };
+module.exports = { publicKey, saveSubscription, removeSubscription, notifyEmergency };

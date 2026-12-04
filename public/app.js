@@ -1132,12 +1132,26 @@ async function enablePush() {
       if (perm !== 'granted') { alert('لازم تسمح بالإشعارات من المتصفح'); return; }
     }
     const reg = await navigator.serviceWorker.register('/sw.js');
+    // A stale subscription from an older VAPID key blocks subscribe() with
+    // "A subscription with a different applicationServerKey already exists"
+    // (Render's free disk wipes the keys on some redeploys). Drop any
+    // existing subscription — in the browser and on the server — then
+    // subscribe fresh with the server's current key, so a key rotation
+    // heals itself the next time the doctor taps this button.
+    const existing = await reg.pushManager.getSubscription();
+    if (existing) {
+      try { await existing.unsubscribe(); } catch { /* already gone */ }
+      try { await docApi('/api/doctor/push-unsubscribe', { method: 'POST', body: { endpoint: existing.endpoint } }); } catch { /* best effort — resubscribing still heals it */ }
+    }
     const { publicKey } = await api('/api/vapid-public-key');
     const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(publicKey) });
     await docApi('/api/doctor/push-subscribe', { method: 'POST', body: { subscription: sub.toJSON() } });
     alert('اتفعّلت إشعارات الطوارئ على الجهاز ده');
     renderDocSettings(document.getElementById('doc-body'));
-  } catch (e) { alert('مقدرتش أفعّل الإشعارات: ' + e.message); }
+  } catch (e) {
+    console.error('enablePush failed', e);
+    alert('التسجيل القديم في الإشعارات اتشال، بس التفعيل الجديد مكملش — جرّب تاني من نفس الزرار، ولو لسه المشكلة موجودة اقفل التطبيق وافتحه من أيقونة الشاشة الرئيسية.');
+  }
 }
 
 // ---------------- INIT ----------------
