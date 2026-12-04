@@ -139,7 +139,6 @@ async function viewHome() {
           <span class="circle"><img class="bg" src="${v.img}" alt="${esc(v.label)}"></span>
           <span class="t">${v.label}</span><span class="d">${v.desc}</span>
         </button>`).join('')}</div>
-      <p class="muted small center">صور الدوائر رسوم توضيحية مولّدة بالذكاء الاصطناعي.</p>
       <div class="card">
         <h2>عن العيادة</h2>
         <p><b>الدكتور:</b> <span class="muted">قريباً</span></p>
