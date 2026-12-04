@@ -132,7 +132,7 @@ async function viewHome() {
         <p>سجّلت قبل كده؟ <button class="linkbtn" onclick="viewReturning()">دخول برقمي</button></p>
         <p class="muted small">الحالات الطارئة: علّم رسالتك إنها طارئة والدكتور هيرد عليك فورًا.</p>
       </div>
-      <div class="footer">Hashad Clinic — عيادة مسالك بولية</div>
+      <div class="footer">Hashad clinic - عيادة الدكتور عبدالمنعم حشاد للمسالك البولية</div>
     </div>`;
 }
 function pickSection(key) {
