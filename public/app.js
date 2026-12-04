@@ -557,7 +557,7 @@ async function openPatientFile(patientId) {
     const p = d.patient;
     b.innerHTML = `
       <button class="linkbtn" onclick="goDoctor('inbox')">← رجوع</button>
-      <div class="card"><h2>الملف الطبي — ${esc(p.name)}</h2><p class="muted">${esc(p.phone)} — مسجل من ${fmtDate(p.created_at)}</p></div>
+      <div class="card"><h2>الملف الطبي — ${esc(p.name)}</h2><p class="muted">${esc(p.phone)} — مسجل من ${fmtDate(p.created_at)}</p><div style="margin-top:8px"><button class="btn small danger" onclick="deletePatient(${p.id}, '${esc(p.name).replace(/'/g, "")}')">حذف المريض وكل بياناته</button></div></div>
       <h3>الحالات والزيارات</h3>
       ${d.cases.length ? d.cases.map((c) => `
         <div class="item"><div class="title">${esc(c.diagnosis || 'حالة بدون تشخيص')} <span class="badge grey">${esc(SECTIONS[c.section]?.label || '')}</span></div>
@@ -567,6 +567,7 @@ async function openPatientFile(patientId) {
         <div style="margin-top:8px" class="rowflex">
           <button class="btn small" onclick="toggleVisitForm(${c.id})">إضافة زيارة</button>
           <button class="btn small" onclick="toggleCaseEdit(${c.id})">تعديل الحالة</button>
+          <button class="btn small danger" onclick="deleteCase(${c.id}, ${p.id})">حذف الحالة</button>
         </div>
         <div id="visit-form-${c.id}" style="display:none;margin-top:8px">
           <div class="field"><label>تاريخ الزيارة</label><input type="date" id="v-date-${c.id}" value="${new Date().toISOString().slice(0, 10)}"></div>
@@ -621,6 +622,16 @@ async function saveCaseEdit(caseId, patientId) {
     } });
     openPatientFile(patientId);
   } catch (e) { showErr(e.message); }
+}
+async function deletePatient(patientId, name) {
+  if (!confirm('تحذف المريض ' + name + ' وكل بياناته (الحالات والرسايل والمواعيد)؟ مفيش تراجع.')) return;
+  try { await docApi('/api/doctor/patient/' + patientId, { method: 'DELETE' }); goDoctor('cases'); }
+  catch (e) { showErr(e.message); }
+}
+async function deleteCase(caseId, patientId) {
+  if (!confirm('تحذف الحالة دي وزياراتها؟ مفيش تراجع.')) return;
+  try { await docApi('/api/doctor/cases/' + caseId, { method: 'DELETE' }); openPatientFile(patientId); }
+  catch (e) { showErr(e.message); }
 }
 async function renderDocCases(b) {
   const q = S.caseQuery || '';

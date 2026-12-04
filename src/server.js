@@ -587,6 +587,35 @@ async function handleDoctor(req, res, pathname, method, query) {
     messages.sort((a, b) => a.id - b.id);
     return sendJson(res, 200, { patient: p, cases, appointments, reminders, ratings, conversations: convs, messages });
   }
+  if (patMatch && method === 'DELETE') {
+    // Delete one patient and everything linked to them (chats, cases +
+    // visits, appointments, reminders, ratings, ad targets, sessions).
+    // Doctor-only (this whole section is behind the doctor token check).
+    // Added after a test patient created 2026-12-04 could only be removed
+    // by a full redeploy, which wipes ALL patients on the free tier.
+    const p = db.prepare('SELECT * FROM patients WHERE id=?').get(patMatch[1]);
+    if (!p) return sendJson(res, 404, { error: 'not_found' });
+    try {
+      db.exec('BEGIN IMMEDIATE');
+      const convIds = db.prepare('SELECT id FROM conversations WHERE patient_id=?').all(p.id).map((c) => c.id);
+      for (const cid of convIds) db.prepare('DELETE FROM messages WHERE conversation_id=?').run(cid);
+      db.prepare('DELETE FROM conversations WHERE patient_id=?').run(p.id);
+      db.prepare('DELETE FROM appointments WHERE patient_id=?').run(p.id);
+      db.prepare('DELETE FROM reminders WHERE patient_id=?').run(p.id);
+      db.prepare('DELETE FROM ratings WHERE patient_id=?').run(p.id);
+      db.prepare('DELETE FROM ad_targets WHERE patient_id=?').run(p.id);
+      db.prepare('DELETE FROM patient_sessions WHERE patient_id=?').run(p.id);
+      const caseIds = db.prepare('SELECT id FROM cases WHERE patient_id=? OR phone=?').all(p.id, p.phone).map((c) => c.id);
+      for (const cid of caseIds) db.prepare('DELETE FROM visits WHERE case_id=?').run(cid);
+      db.prepare('DELETE FROM cases WHERE patient_id=? OR phone=?').run(p.id, p.phone);
+      db.prepare('DELETE FROM patients WHERE id=?').run(p.id);
+      db.exec('COMMIT');
+    } catch (e) {
+      try { db.exec('ROLLBACK'); } catch { /* ignore */ }
+      return sendJson(res, 500, { error: 'delete_failed' });
+    }
+    return sendJson(res, 200, { ok: true });
+  }
   if (pathname === '/api/doctor/cases' && method === 'POST') {
     const body = await readBody(req);
     const name = String(body.name || '').trim();
@@ -623,6 +652,13 @@ async function handleDoctor(req, res, pathname, method, query) {
     if (!c) return sendJson(res, 404, { error: 'not_found' });
     c.visits = db.prepare('SELECT * FROM visits WHERE case_id=? ORDER BY visit_date DESC').all(c.id);
     return sendJson(res, 200, { case: c });
+  }
+  if (casePut && method === 'DELETE') {
+    const c = db.prepare('SELECT * FROM cases WHERE id=?').get(casePut[1]);
+    if (!c) return sendJson(res, 404, { error: 'not_found' });
+    db.prepare('DELETE FROM visits WHERE case_id=?').run(c.id);
+    db.prepare('DELETE FROM cases WHERE id=?').run(c.id);
+    return sendJson(res, 200, { ok: true });
   }
   const visitMatch = pathname.match(/^\/api\/doctor\/cases\/(\d+)\/visits$/);
   if (visitMatch && method === 'POST') {
