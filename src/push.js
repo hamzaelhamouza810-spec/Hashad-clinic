@@ -40,32 +40,32 @@ webpush.setVapidDetails('mailto:hashad.clinic@example.invalid', vapid.publicKey,
 
 function publicKey() { return vapid.publicKey; }
 
-function saveSubscription(sub) {
+async function saveSubscription(sub) {
   if (!sub || !sub.endpoint || !sub.keys || !sub.keys.p256dh || !sub.keys.auth) {
     throw new Error('bad subscription');
   }
-  db.prepare(
+  await db.prepare(
     `INSERT INTO push_subscriptions(endpoint, p256dh, auth, created_at)
      VALUES(?, ?, ?, ?)
      ON CONFLICT(endpoint) DO UPDATE SET p256dh=excluded.p256dh, auth=excluded.auth`
   ).run(sub.endpoint, sub.keys.p256dh, sub.keys.auth, nowIso());
 }
 
-function listSubscriptions() {
-  return db.prepare('SELECT endpoint, p256dh, auth FROM push_subscriptions').all();
+async function listSubscriptions() {
+  return await db.prepare('SELECT endpoint, p256dh, auth FROM push_subscriptions').all();
 }
 
 // Delete one stored subscription by endpoint (used when the browser drops a
 // stale subscription made with an older VAPID key). Returns rows removed.
-function removeSubscription(endpoint) {
+async function removeSubscription(endpoint) {
   if (!endpoint) return 0;
-  return db.prepare('DELETE FROM push_subscriptions WHERE endpoint = ?').run(endpoint).changes;
+  return (await db.prepare('DELETE FROM push_subscriptions WHERE endpoint = ?').run(endpoint)).changes;
 }
 
 // Send an emergency push to every subscribed doctor browser.
 // Returns { sent, failed, removed } — never throws.
 async function notifyEmergency(patientName, sectionLabel) {
-  const subs = listSubscriptions();
+  const subs = await listSubscriptions();
   const payload = JSON.stringify({
     title: 'حالة طارئة — Hashad Clinic',
     body: `رسالة طارئة من ${patientName} (${sectionLabel}) — افتح التطبيق للرد فورًا`,
@@ -83,7 +83,7 @@ async function notifyEmergency(patientName, sectionLabel) {
     } catch (e) {
       failed += 1;
       if (e && (e.statusCode === 404 || e.statusCode === 410)) {
-        db.prepare('DELETE FROM push_subscriptions WHERE endpoint = ?').run(s.endpoint);
+        await db.prepare('DELETE FROM push_subscriptions WHERE endpoint = ?').run(s.endpoint);
         removed += 1;
       }
     }

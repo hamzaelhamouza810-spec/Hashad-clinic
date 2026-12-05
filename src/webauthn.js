@@ -40,11 +40,11 @@ setInterval(() => {
   for (const [k, v] of challenges) if (now > v.expiresAt) challenges.delete(k);
 }, 60000).unref();
 
-function listPasskeys() {
-  return db.prepare('SELECT id, credential_id, counter, transports, created_at FROM doctor_passkeys ORDER BY id').all();
+async function listPasskeys() {
+  return await db.prepare('SELECT id, credential_id, counter, transports, created_at FROM doctor_passkeys ORDER BY id').all();
 }
-function getPasskey(credentialId) {
-  const row = db.prepare('SELECT * FROM doctor_passkeys WHERE credential_id=?').get(credentialId);
+async function getPasskey(credentialId) {
+  const row = await db.prepare('SELECT * FROM doctor_passkeys WHERE credential_id=?').get(credentialId);
   if (!row) return null;
   return {
     id: row.credential_id,
@@ -56,7 +56,7 @@ function getPasskey(credentialId) {
 
 async function registrationOptions(req) {
   const { rpID } = rpContext(req);
-  const existing = listPasskeys();
+  const existing = await listPasskeys();
   const options = await generateRegistrationOptions({
     rpName: RP_NAME,
     rpID,
@@ -88,7 +88,7 @@ async function verifyRegistration(req, challengeId, attestation) {
   });
   if (!verified || !registrationInfo) throw new Error('not_verified');
   const cred = registrationInfo.credential;
-  db.prepare(`INSERT OR REPLACE INTO doctor_passkeys(credential_id, public_key, counter, transports, created_at)
+  await db.prepare(`INSERT OR REPLACE INTO doctor_passkeys(credential_id, public_key, counter, transports, created_at)
     VALUES(?,?,?,?,?)`).run(
     cred.id,
     Buffer.from(cred.publicKey).toString('base64url'),
@@ -101,7 +101,7 @@ async function verifyRegistration(req, challengeId, attestation) {
 
 async function authenticationOptions(req) {
   const { rpID } = rpContext(req);
-  const existing = listPasskeys();
+  const existing = await listPasskeys();
   if (!existing.length) return null;
   const options = await generateAuthenticationOptions({
     rpID,
@@ -119,7 +119,7 @@ async function verifyAuthentication(req, challengeId, assertion) {
   const challenge = takeChallenge(challengeId, 'login');
   if (!challenge) throw new Error('challenge_expired');
   const { rpID, origin } = rpContext(req);
-  const credential = getPasskey(assertion.id);
+  const credential = await getPasskey(assertion.id);
   if (!credential) throw new Error('unknown_credential');
   const { verified, authenticationInfo } = await verifyAuthenticationResponse({
     response: assertion,
@@ -130,7 +130,7 @@ async function verifyAuthentication(req, challengeId, assertion) {
     requireUserVerification: true,
   });
   if (!verified) throw new Error('not_verified');
-  db.prepare('UPDATE doctor_passkeys SET counter=? WHERE credential_id=?')
+  await db.prepare('UPDATE doctor_passkeys SET counter=? WHERE credential_id=?')
     .run(authenticationInfo.newCounter, authenticationInfo.credentialID);
   return { ok: true };
 }
