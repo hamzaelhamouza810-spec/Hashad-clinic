@@ -506,7 +506,7 @@ function afterHumanAction(inst) {
   inst.revealed = false; /* next player must tap to reveal (2p); no-op in cpu mode */
   render(inst);
   if (inst.mode === 'cpu' && !inst.state.roundOver && inst.state.turn === 1) {
-    later(inst, cpuStep, 700);
+    later(inst, function () { cpuStep(inst); }, 700);
   }
 }
 

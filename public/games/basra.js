@@ -152,12 +152,16 @@ function captureOptions(state, player, card) {
   if (card.rank === 'J') {
     return [{ type: 'jack', cards: table.slice(), isBasra: false }];
   }
-  var value = cardValue(card);
+  var matching = [];
   for (i = 0; i < table.length; i++) {
-    if (table[i].rank === card.rank) {
-      options.push({ type: 'single', cards: [table[i]], isBasra: table.length === 1 });
-    }
+    if (table[i].rank === card.rank) matching.push(table[i]);
   }
+  if (matching.length) {
+    // One matching card takes ALL table cards of that rank (Egyptian Basra),
+    // as a single option — not one option per card.
+    options.push({ type: 'single', cards: matching, isBasra: matching.length === table.length });
+  }
+  var value = cardValue(card);
   if (value !== null) {
     var numbers = table.filter(function (tc) { return cardValue(tc) !== null; });
     var combos = sumCombos(numbers, value);
@@ -377,7 +381,7 @@ var CSS = [
 
 var RULES_HTML = '<h3>ازاي تلعب البصرة؟</h3>'
   + '<p>• تتوزع <b>4 ورقات</b> لكل لاعب و<b>4 ورقات</b> مكشوفة على الطاولة. لما الورق يخلص من إيديكم تتوزع 4 تاني لحد ما الكوتشينة تخلص.</p>'
-  + '<p>• في دورك العب ورقة واحدة: لو فيه ورقة على الطاولة <b>زي ورقتك</b> تاخدها، أو <b>مجموعة ورق أرقام مجموعها يساوي ورقتك</b> تاخدهم كلهم.</p>'
+  + '<p>• في دورك العب ورقة واحدة: لو فيه ورق على الطاولة <b>زي ورقتك</b> تاخد <b>كل الورق اللي زيها</b>، أو <b>مجموعة ورق أرقام مجموعها يساوي ورقتك</b> تاخدهم كلهم.</p>'
   + '<p>• الصور (<b>J Q K</b>) لا تدخل في المجاميع أبداً، كل صورة تاخد بس اللي زيها.</p>'
   + '<p>• الولد (<b>J</b>) بياخد <b>كل ورق الطاولة</b>، بس دي مش بصرة.</p>'
   + '<p>• <b>البصرة:</b> لو خدت كل ورق الطاولة بورقة مطابقة واحدة تاخد <b>+10 نقاط</b>.</p>'
@@ -485,7 +489,7 @@ function render(ui) {
     html += '<div class="bs-opts"><b>ورقتك ' + miniCardHtml(ui.pending.card) + ' ممكن تاخد أكتر من حاجة — اختار:</b>';
     ui.pending.options.forEach(function (opt, idx) {
       var label = opt.type === 'jack' ? 'الولد ياخد كل الطاولة'
-        : opt.type === 'single' ? 'خد ورقة واحدة: '
+        : opt.type === 'single' ? (opt.cards.length === 1 ? 'خد ورقة واحدة: ' : 'خد كل الورق اللي زي ورقتك: ')
         : 'خد المجموعة دي: ';
       var cardsHtml = opt.cards.map(miniCardHtml).join(' + ');
       html += '<button type="button" class="bs-opt' + (ui.pending.chosenIdx === idx ? ' bs-on' : '') + '" data-act="opt" data-idx="' + idx + '">'
