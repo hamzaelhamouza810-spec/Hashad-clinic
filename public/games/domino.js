@@ -267,9 +267,9 @@ var CSS = [
 '.dm-mode.dm-on{background:#0e7a6b;color:#fff;font-weight:700}',
 '.dm-scores{display:flex;justify-content:space-between;gap:8px;font-size:15px;font-weight:700;flex-wrap:wrap}',
 '.dm-scores .dm-turn{color:#0e7a6b;text-decoration:underline}',
-'.dm-status{font-size:15px;line-height:1.6;min-height:24px}',
+'.dm-status{font-size:15px;line-height:1.6;height:48px;overflow:hidden;display:flex;align-items:center}',
 '.dm-flash{color:#b3261e;font-weight:700}',
-'.dm-board{min-height:64px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;background:#eef7f4;border-radius:14px;padding:10px}',
+'.dm-board{height:86px;overflow-y:auto;overflow-x:hidden;display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;background:#eef7f4;border-radius:14px;padding:10px}',
 '.dm-board-empty{color:#5a7a74;font-size:14px}',
 '.dm-btile{display:inline-flex;flex-direction:row;background:#fff;border:2px solid #0e7a6b;border-radius:8px;overflow:hidden;flex:0 0 auto}',
 '.dm-half{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);width:26px;height:26px;padding:3px}',
@@ -278,12 +278,14 @@ var CSS = [
 '.dm-dot.dm-on::after{content:"";display:block;width:72%;height:72%;margin:14%;background:#12312c;border-radius:50%}',
 '.dm-mid-v{width:2px;background:#0e7a6b}',
 '.dm-mid{height:2px;background:#0e7a6b;width:100%}',
-'.dm-hand{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}',
+'.dm-hand{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;height:216px;overflow-y:auto}',
 '.dm-tile{display:flex;flex-direction:column;background:#fff;border:2px solid #9dbdb6;border-radius:10px;padding:2px;cursor:pointer;min-width:52px;min-height:104px;align-items:center;justify-content:center}',
 '.dm-tile.dm-playable{border-color:#0e7a6b;box-shadow:0 0 0 2px rgba(14,122,107,.25)}',
 '.dm-tile.dm-selected{border-color:#e8a100;box-shadow:0 0 0 3px rgba(232,161,0,.4)}',
 '.dm-tile:active{transform:scale(.96)}',
-'.dm-cover{text-align:center;padding:24px 12px}',
+'.dm-slot{height:54px;margin-top:10px;display:flex;gap:8px;flex-wrap:wrap}',
+'.dm-slot .dm-btn{flex:1}',
+'.dm-cover{text-align:center;padding:24px 12px;min-height:280px;display:flex;flex-direction:column;align-items:center;justify-content:center}',
 '.dm-cover p{font-size:16px;margin:0 0 12px;line-height:1.6}',
 '.dm-btn{background:#0e7a6b;color:#fff;border:none;border-radius:14px;padding:10px 16px;min-height:44px;font-size:15px;cursor:pointer}',
 '.dm-btn.dm-ghost{background:#fff;color:#0e7a6b;border:2px solid #0e7a6b}',
@@ -291,8 +293,6 @@ var CSS = [
 '.dm-actions{display:flex;gap:8px;flex-wrap:wrap}',
 '.dm-actions .dm-btn{flex:1}',
 '.dm-ends{display:flex;justify-content:space-between;font-size:14px;color:#5a7a74;gap:8px;flex-wrap:wrap}',
-'.dm-picker{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}',
-'.dm-picker .dm-btn{flex:1}',
 '.dm-rules{font-size:14px;line-height:1.8}',
 '.dm-rules h3{margin:0 0 6px;color:#0e7a6b;font-size:16px}',
 '.dm-rules ul{margin:0;padding-right:18px}',
@@ -301,7 +301,7 @@ var CSS = [
 '.dm-overlay-card h2{color:#0e7a6b;margin:0 0 8px}',
 '.dm-overlay-card p{font-size:15px;line-height:1.7}',
 '.dm-overlay-card .dm-btn{margin-top:12px;width:100%}',
-'@media (max-width:380px){.dm-tile{min-width:44px;min-height:88px}.dm-tile .dm-half{width:38px;height:38px}.dm-half{width:22px;height:22px}.dm-board{padding:8px;gap:4px}.dm-hand{gap:6px}.dm-card{padding:10px}}'
+'@media (max-width:380px){.dm-tile{min-width:44px;min-height:88px}.dm-tile .dm-half{width:38px;height:38px}.dm-half{width:22px;height:22px}.dm-board{padding:8px;gap:4px;height:74px}.dm-hand{gap:6px;height:184px}.dm-card{padding:10px}}'
 ].join('\n');
 
 var RULES_HTML =
@@ -399,32 +399,35 @@ function render(inst) {
     }
     handHtml = '<div class="dm-hand">' + tilesHtml + '</div>';
 
-    /* end picker when the selected tile fits both ends */
+    /* One fixed-height slot below the hand: either the end picker (the
+     * selected tile fits both ends) or the draw / pass / hide buttons —
+     * never both at once, and the slot is always rendered (empty when
+     * neither applies) so the buttons below never move while playing. */
+    var slotInner = '';
     if (inst.selected !== null && isHumanTurn) {
       var selMoves = [];
       for (var m = 0; m < moves.length; m++) {
         if (moves[m].tileIndex === inst.selected) selMoves.push(moves[m]);
       }
       if (selMoves.length > 1) {
-        handHtml += '<div class="dm-picker" style="margin-top:10px">' +
+        slotInner =
           '<button type="button" class="dm-btn" data-action="play-end" data-end="left">العب على الطرف الأيسر (' + ends.left + ')</button>' +
-          '<button type="button" class="dm-btn" data-action="play-end" data-end="right">العب على الطرف الأيمن (' + ends.right + ')</button></div>';
+          '<button type="button" class="dm-btn" data-action="play-end" data-end="right">العب على الطرف الأيمن (' + ends.right + ')</button>';
       }
     }
-
-    /* draw / pass / hide */
-    var extra = '';
-    if (isHumanTurn && !moves.length && !s.roundOver) {
-      if (s.boneyard.length) {
-        extra += '<button type="button" class="dm-btn" data-action="draw">اسحب قطعة من البنك</button>';
-      } else {
-        extra += '<button type="button" class="dm-btn" data-action="pass">مفيش قطعة تنفع — عدّي دورك</button>';
+    if (!slotInner) {
+      if (isHumanTurn && !moves.length && !s.roundOver) {
+        if (s.boneyard.length) {
+          slotInner += '<button type="button" class="dm-btn" data-action="draw">اسحب قطعة من البنك</button>';
+        } else {
+          slotInner += '<button type="button" class="dm-btn" data-action="pass">مفيش قطعة تنفع — عدّي دورك</button>';
+        }
+      }
+      if (inst.mode === '2p') {
+        slotInner += '<button type="button" class="dm-btn dm-ghost" data-action="hide">إخفاء الورق</button>';
       }
     }
-    if (inst.mode === '2p') {
-      extra += '<button type="button" class="dm-btn dm-ghost" data-action="hide">إخفاء الورق</button>';
-    }
-    if (extra) handHtml += '<div class="dm-actions" style="margin-top:10px">' + extra + '</div>';
+    handHtml += '<div class="dm-slot">' + slotInner + '</div>';
   }
 
   var oppCount = inst.mode === 'cpu'
@@ -447,9 +450,7 @@ function render(inst) {
       '<span>الجولة ' + s.round + ' — الهدف ١٠٠</span>' +
       '<span class="' + (s.turn === 1 && !s.roundOver ? 'dm-turn' : '') + '">' + (inst.mode === 'cpu' ? 'الكمبيوتر' : 'اللاعب 2') + ': ' + s.scores[1] + '</span>' +
     '</div>' +
-    '<div class="dm-card"><div class="dm-status">' + statusText(inst) + '</div>' +
-      (inst.flash ? '<div class="dm-status dm-flash">' + inst.flash + '</div>' : '') +
-    '</div>' +
+    '<div class="dm-card"><div class="dm-status' + (inst.flash ? ' dm-flash' : '') + '">' + (inst.flash || statusText(inst)) + '</div></div>' +
     '<div class="dm-card"><div class="dm-board">' + boardHtml + '</div>' +
       '<div class="dm-ends" style="margin-top:8px"><span>' +
         (ends ? ('الطرف الأيسر: ' + ends.left + ' &nbsp;•&nbsp; الطرف الأيمن: ' + ends.right) : 'الطاولة فاضية') +

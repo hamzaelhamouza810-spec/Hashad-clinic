@@ -172,6 +172,24 @@ function captureOptions(state, player, card) {
   return options;
 }
 
+/* Auto-capture choice: the game takes cards automatically, never asking the
+ * player. Priority: (1) a rank match takes ALL table cards of that rank
+ * (number or face — the grouped 'single' option); (2) otherwise the sum
+ * capture taking the most cards (ties: the first one); (3) nothing -> null
+ * (the card is discarded to the table). Jack returns a single 'jack' option
+ * so it is picked by rule (2) and takes the whole table, as before. */
+function autoCaptureOption(options) {
+  if (!options || options.length === 0) return null;
+  var i, best = -1, bestLen = -1;
+  for (i = 0; i < options.length; i++) {
+    if (options[i].type === 'single') return i;
+  }
+  for (i = 0; i < options.length; i++) {
+    if (options[i].cards.length > bestLen) { bestLen = options[i].cards.length; best = i; }
+  }
+  return best;
+}
+
 function legalPlays(state, player) {
   return state.hands[player].map(function (card) {
     return { card: card, options: captureOptions(state, player, card) };
@@ -347,24 +365,19 @@ var CSS = [
   '.bs-pscore{font-size:22px;font-weight:800;color:#0e7a6b}',
   '.bs-pmeta{font-size:12px;color:#4c6a63}',
   '.bs-status{background:#fff;border:1px solid #cfe6df;border-radius:12px;padding:8px 10px;font-size:14px;min-height:20px;margin:8px 0}',
-  '.bs-banner{background:#0e7a6b;color:#fff;border-radius:12px;padding:10px;text-align:center;font-size:18px;font-weight:800;margin:8px 0}',
+  '.bs-banner{background:#0e7a6b;color:#fff;border-radius:12px;padding:8px 10px;text-align:center;font-size:18px;font-weight:800;margin:8px 0;height:44px;display:flex;align-items:center;justify-content:center;overflow:hidden}',
+  '.bs-banner:empty{visibility:hidden}',
   '.bs-label{font-size:13px;font-weight:700;color:#0e7a6b;margin:10px 0 6px}',
-  '.bs-table{background:#0b5f52;border-radius:14px;padding:10px;min-height:96px;display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start}',
+  '.bs-table{background:#0b5f52;border-radius:14px;padding:10px;height:182px;overflow-y:auto;display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start}',
   '.bs-table-empty{color:#cfe6df;font-size:14px;width:100%;text-align:center;padding:28px 0}',
-  '.bs-hand{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;background:#eef7f4;border:1px dashed #9ccfc4;border-radius:14px;padding:10px;min-height:96px}',
+  '.bs-hand{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;background:#eef7f4;border:1px dashed #9ccfc4;border-radius:14px;padding:10px;height:98px;overflow:hidden}',
   '.bs-card{width:54px;height:78px;min-width:54px;min-height:78px;background:#fff;border:1px solid #c9d8d3;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:5px 2px;font-size:18px;font-weight:800;color:#1c2b28;cursor:pointer;box-shadow:0 2px 4px rgba(0,0,0,.15);touch-action:manipulation}',
   '.bs-card.bs-red{color:#c0392b}',
   '.bs-card .bs-rank{font-size:17px;line-height:1}',
   '.bs-card .bs-suit{font-size:24px;line-height:1}',
   '.bs-card.bs-sel{outline:3px solid #0e7a6b;transform:translateY(-6px)}',
-  '.bs-card.bs-pick{outline:3px solid #e67e22;background:#fff7e8}',
   '.bs-card.bs-static{cursor:default}',
   '.bs-cardback{width:54px;height:78px;border-radius:10px;background:repeating-linear-gradient(45deg,#0e7a6b,#0e7a6b 8px,#0b5f52 8px,#0b5f52 16px);border:2px solid #fff;box-shadow:0 2px 4px rgba(0,0,0,.2);display:inline-block}',
-  '.bs-mini{display:inline-block;background:#fff;border:1px solid #c9d8d3;border-radius:6px;padding:1px 6px;font-weight:800;margin:0 2px}',
-  '.bs-mini.bs-red{color:#c0392b}',
-  '.bs-opts{background:#fff8e6;border:1px solid #f0c36d;border-radius:14px;padding:10px;margin:10px 0}',
-  '.bs-opt{display:block;width:100%;min-height:44px;text-align:right;background:#fff;border:2px solid #d8c08a;border-radius:10px;padding:8px;margin:6px 0;font-size:14px;cursor:pointer}',
-  '.bs-opt.bs-on{border-color:#0e7a6b;background:#e6f4f0}',
   '.bs-btn{min-height:44px;border-radius:12px;border:1px solid #0e7a6b;background:#fff;color:#0e7a6b;font-size:14px;font-weight:700;padding:8px 14px;cursor:pointer}',
   '.bs-btn.bs-primary{background:#0e7a6b;color:#fff}',
   '.bs-btn.bs-big{width:100%;font-size:16px;margin:6px 0}',
@@ -375,13 +388,14 @@ var CSS = [
   '.bs-end{background:#e6f4f0;border:2px solid #0e7a6b;border-radius:14px;padding:14px;margin:10px 0;text-align:center}',
   '.bs-end h2{margin:0 0 8px;color:#0e7a6b;font-size:20px}',
   '.bs-end p{margin:4px 0;font-size:14px}',
-  '.bs-reveal{width:100%;min-height:88px;border-radius:14px;border:2px dashed #0e7a6b;background:#eef7f4;color:#0e7a6b;font-size:17px;font-weight:800;cursor:pointer}',
-  '@media (max-width:380px){.bs-card,.bs-cardback{width:48px;height:70px;min-width:48px;min-height:70px}.bs-card .bs-suit{font-size:20px}.bs-hand{gap:6px;padding:8px}.bs-table{gap:4px;padding:8px}}'
+  '.bs-reveal{width:100%;height:98px;border-radius:14px;border:2px dashed #0e7a6b;background:#eef7f4;color:#0e7a6b;font-size:17px;font-weight:800;cursor:pointer}',
+  '@media (max-width:380px){.bs-card,.bs-cardback{width:48px;height:70px;min-width:48px;min-height:70px}.bs-card .bs-suit{font-size:20px}.bs-hand{gap:6px;padding:8px;height:86px}.bs-table{gap:4px;padding:8px;height:160px}.bs-reveal{height:86px}}'
 ].join('\n');
 
 var RULES_HTML = '<h3>ازاي تلعب البصرة؟</h3>'
   + '<p>• تتوزع <b>4 ورقات</b> لكل لاعب و<b>4 ورقات</b> مكشوفة على الطاولة. لما الورق يخلص من إيديكم تتوزع 4 تاني لحد ما الكوتشينة تخلص.</p>'
   + '<p>• في دورك العب ورقة واحدة: لو فيه ورق على الطاولة <b>زي ورقتك</b> تاخد <b>كل الورق اللي زيها</b>، أو <b>مجموعة ورق أرقام مجموعها يساوي ورقتك</b> تاخدهم كلهم.</p>'
+  + '<p>• اللعبة بتاخد الورق <b>أوتوماتيك من غير ما تسألك</b>: الأول كل الورق اللي زي ورقتك، ولو مفيش زيها تاخد أكبر مجموعة أرقام مجموعها يساوي ورقتك.</p>'
   + '<p>• الصور (<b>J Q K</b>) لا تدخل في المجاميع أبداً، كل صورة تاخد بس اللي زيها.</p>'
   + '<p>• الولد (<b>J</b>) بياخد <b>كل ورق الطاولة</b>، بس دي مش بصرة.</p>'
   + '<p>• <b>البصرة:</b> لو خدت كل ورق الطاولة بورقة مطابقة واحدة تاخد <b>+10 نقاط</b>.</p>'
@@ -390,11 +404,6 @@ var RULES_HTML = '<h3>ازاي تلعب البصرة؟</h3>'
 
 function escHtml(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-}
-
-function miniCardHtml(card) {
-  var red = RED_SUITS[card.suit] ? ' bs-red' : '';
-  return '<span class="bs-mini' + red + '">' + escHtml(card.rank) + escHtml(card.suit) + '</span>';
 }
 
 function tableCardHtml(card, extraClass) {
@@ -457,7 +466,7 @@ function render(ui) {
   }
   html += '</div>';
 
-  if (ui.banner) html += '<div class="bs-banner">' + escHtml(ui.banner) + '</div>';
+  html += '<div class="bs-banner">' + escHtml(ui.banner || '') + '</div>';
   html += '<div class="bs-status">' + escHtml(statusText(ui)) + '</div>';
 
   // Opponent's hand: count only, never the cards.
@@ -469,37 +478,16 @@ function render(ui) {
   html += '</div>';
 
   // Table
-  var pickedIds = {};
-  if (ui.pending && ui.pending.chosenIdx != null) {
-    ui.pending.options[ui.pending.chosenIdx].cards.forEach(function (c) { pickedIds[cardId(c)] = true; });
-  }
   html += '<div class="bs-label">الطاولة (' + st.table.length + ' ورقة)</div>';
   html += '<div class="bs-table">';
   if (st.table.length === 0) {
     html += '<div class="bs-table-empty">الطاولة فاضية</div>';
   } else {
     for (i = 0; i < st.table.length; i++) {
-      html += tableCardHtml(st.table[i], pickedIds[cardId(st.table[i])] ? ' bs-pick' : '');
+      html += tableCardHtml(st.table[i], '');
     }
   }
   html += '</div>';
-
-  // Capture-choice panel
-  if (ui.pending) {
-    html += '<div class="bs-opts"><b>ورقتك ' + miniCardHtml(ui.pending.card) + ' ممكن تاخد أكتر من حاجة — اختار:</b>';
-    ui.pending.options.forEach(function (opt, idx) {
-      var label = opt.type === 'jack' ? 'الولد ياخد كل الطاولة'
-        : opt.type === 'single' ? (opt.cards.length === 1 ? 'خد ورقة واحدة: ' : 'خد كل الورق اللي زي ورقتك: ')
-        : 'خد المجموعة دي: ';
-      var cardsHtml = opt.cards.map(miniCardHtml).join(' + ');
-      html += '<button type="button" class="bs-opt' + (ui.pending.chosenIdx === idx ? ' bs-on' : '') + '" data-act="opt" data-idx="' + idx + '">'
-        + label + cardsHtml + (opt.isBasra ? ' — دي بصرة! +10' : '') + '</button>';
-    });
-    if (ui.pending.chosenIdx != null) {
-      html += '<button type="button" class="bs-btn bs-primary bs-big" data-act="confirm">خد دول ✓</button>';
-    }
-    html += '<button type="button" class="bs-btn bs-big" data-act="cancel">إلغاء</button></div>';
-  }
 
   // Current player's hand (2p: hidden behind a reveal tap)
   var me = st.turn;
@@ -514,7 +502,7 @@ function render(ui) {
       var canPlay = st.phase === 'playing' && (st.mode === '2p' || me === 0);
       for (i = 0; i < st.hands[me].length; i++) {
         var c = st.hands[me][i];
-        if (canPlay) html += handCardHtml(c, ui.pending && cardId(ui.pending.card) === cardId(c));
+        if (canPlay) html += handCardHtml(c, false);
         else html += tableCardHtml(c, '');
       }
     }
@@ -619,18 +607,6 @@ function onClick(ui, ev) {
     return;
   }
   if (act === 'reveal') { ui.revealed = true; render(ui); return; }
-  if (act === 'cancel') { ui.pending = null; render(ui); return; }
-  if (act === 'opt') {
-    if (!ui.pending) return;
-    ui.pending.chosenIdx = parseInt(btn.getAttribute('data-idx'), 10);
-    render(ui);
-    return;
-  }
-  if (act === 'confirm') {
-    if (!ui.pending || ui.pending.chosenIdx == null) return;
-    doApply(ui, ui.pending.card, ui.pending.chosenIdx);
-    return;
-  }
   if (act === 'card') {
     if (st.phase !== 'playing') return;
     if (st.mode === 'cpu' && st.turn !== 0) return;
@@ -642,13 +618,7 @@ function onClick(ui, ev) {
     }
     if (!card) return;
     var options = captureOptions(st, st.turn, card);
-    if (options.length <= 1) {
-      doApply(ui, card, options.length === 1 ? 0 : null);
-    } else {
-      ui.pending = { card: card, options: options, chosenIdx: null };
-      ui.banner = '';
-      render(ui);
-    }
+    doApply(ui, card, autoCaptureOption(options));
     return;
   }
 }
@@ -701,6 +671,7 @@ if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     createGame: createGame,
     captureOptions: captureOptions,
+    autoCaptureOption: autoCaptureOption,
     applyPlay: applyPlay,
     cpuChoosePlay: cpuChoosePlay,
     legalPlays: legalPlays,

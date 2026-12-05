@@ -269,22 +269,22 @@ var CSS = [
 '.bgm-btn.bgm-primary{background:#0e7a6b;color:#fff;min-width:120px}',
 '.bgm-btn.bgm-primary:disabled{opacity:.45;cursor:default}',
 '.bgm-btn.bgm-ghost{border-color:#c8d8d4;color:#45635d}',
-'.bgm-status{font-size:15px;font-weight:700;text-align:center;padding:8px 4px;min-height:24px}',
+'.bgm-status{font-size:15px;font-weight:700;text-align:center;padding:8px 4px;height:58px;display:flex;align-items:center;justify-content:center;overflow:hidden}',
 '.bgm-dirline{font-size:12px;color:#45635d;text-align:center;margin-top:6px}',
 '.bgm-board{background:#0b5f53;border-radius:14px;padding:10px 8px;direction:ltr}',
 '.bgm-nums{display:flex;gap:2px;margin:2px 0}',
 '.bgm-nums span{flex:1;text-align:center;font-size:11px;color:#bfe3db;font-weight:700}',
 '.bgm-nums span.bgm-barsp{flex:0 0 30px}',
 '.bgm-half{display:flex;gap:2px}',
-'.bgm-point{flex:1;position:relative;min-height:150px;border-radius:6px;cursor:pointer;display:flex;flex-direction:column;align-items:center}',
+'.bgm-point{flex:1;position:relative;height:160px;min-height:160px;border-radius:6px;cursor:pointer;display:flex;flex-direction:column;align-items:center}',
 '.bgm-half.bgm-top .bgm-point{justify-content:flex-start}',
 '.bgm-half.bgm-bot .bgm-point{justify-content:flex-end}',
 '.bgm-tri{position:absolute;inset:0;border-radius:6px;background:#7fbdb2;opacity:.9}',
 '.bgm-half.bgm-top .bgm-tri{clip-path:polygon(0 0,100% 0,50% 92%)}',
 '.bgm-half.bgm-bot .bgm-tri{clip-path:polygon(0 100%,100% 100%,50% 8%)}',
 '.bgm-point.bgm-alt .bgm-tri{background:#e9f5f1}',
-'.bgm-point.bgm-sel{outline:3px solid #ffb703;outline-offset:-1px}',
-'.bgm-point.bgm-can{outline:3px solid #ffb703;outline-offset:-1px;cursor:pointer}',
+'.bgm-point.bgm-sel{box-shadow:inset 0 0 0 3px #ffb703}',
+'.bgm-point.bgm-can{box-shadow:inset 0 0 0 3px #ffb703;cursor:pointer}',
 '.bgm-point.bgm-can .bgm-tri{opacity:1}',
 '.bgm-chk{position:relative;z-index:1;width:30px;height:30px;border-radius:50%;margin:1px 0;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;flex:0 0 auto}',
 '.bgm-chk.bgm-w{background:#fff;border:2px solid #0e7a6b;color:#0e7a6b}',
@@ -292,20 +292,20 @@ var CSS = [
 '.bgm-chk.bgm-mine{box-shadow:0 0 0 2px #ffb703}',
 '.bgm-barcol{flex:0 0 30px;display:flex;flex-direction:column}',
 '.bgm-barzone{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:6px;min-height:74px}',
-'.bgm-barzone.bgm-sel{outline:3px solid #ffb703}',
+'.bgm-barzone.bgm-sel{box-shadow:inset 0 0 0 3px #ffb703}',
 '.bgm-barzone .bgm-chk{width:26px;height:26px;font-size:11px}',
 '.bgm-barlbl{font-size:10px;color:#bfe3db;text-align:center}',
 '.bgm-mid{display:flex;gap:2px;margin:4px 0}',
 '.bgm-midline{flex:1;height:2px;background:#0e7a6b;opacity:.5;align-self:center}',
 '.bgm-trays{display:flex;gap:8px;margin-top:8px}',
 '.bgm-tray{flex:1;background:#eef7f4;border:1px solid #cfe8e2;border-radius:10px;padding:6px 8px;font-size:13px;text-align:center}',
-'.bgm-tray.bgm-can{outline:3px solid #ffb703;cursor:pointer}',
+'.bgm-tray.bgm-can{box-shadow:inset 0 0 0 3px #ffb703;cursor:pointer}',
 '.bgm-tray b{font-size:15px}',
 '.bgm-dicerow{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}',
 '.bgm-die{width:44px;height:44px;background:#fff;border:2px solid #0e7a6b;border-radius:10px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);padding:5px}',
 '.bgm-die.bgm-used{opacity:.3}',
 '.bgm-pip{width:8px;height:8px;border-radius:50%;background:#12312c;place-self:center}',
-'.bgm-log{font-size:13px;line-height:1.8;max-height:120px;overflow-y:auto}',
+'.bgm-log{font-size:13px;line-height:1.8;height:120px;overflow-y:auto}',
 '.bgm-log div{border-bottom:1px dashed #e0ebe8;padding:2px 0}',
 '.bgm-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}',
 '.bgm-rules{font-size:14px;line-height:1.9}',
@@ -314,7 +314,7 @@ var CSS = [
 '.bgm-winbox{background:#fff;border-radius:16px;padding:24px 20px;text-align:center;max-width:340px;width:100%}',
 '.bgm-winbox h2{color:#0e7a6b;margin:0 0 8px;font-size:24px}',
 '.bgm-winbox p{margin:0 0 16px;font-size:15px}',
-'@media (max-width:380px){.bgm-chk{width:26px;height:26px;font-size:11px}.bgm-barzone .bgm-chk{width:22px;height:22px;font-size:10px}.bgm-barcol{flex-basis:26px}.bgm-nums span.bgm-barsp{flex-basis:26px}.bgm-point{min-height:132px}.bgm-die{width:40px;height:40px}.bgm-board{padding:8px 6px}}'
+'@media (max-width:380px){.bgm-chk{width:26px;height:26px;font-size:11px}.bgm-barzone .bgm-chk{width:22px;height:22px;font-size:10px}.bgm-barcol{flex-basis:26px}.bgm-nums span.bgm-barsp{flex-basis:26px}.bgm-point{height:140px;min-height:140px}.bgm-die{width:40px;height:40px}.bgm-board{padding:8px 6px}}'
 ].join('\n');
 
 var RULES_HTML = '<ul>'
@@ -433,7 +433,7 @@ function checkerHTML(color, count) {
   var shown = Math.min(count, 5);
   var out = '';
   for (var i = 0; i < shown; i++) {
-    var label = (count > 5 && i === shown - 1) ? String(count) : '';
+    var label = (count > 5 && i === shown - 1) ? '+' + (count - 5) : '';
     out += '<div class="bgm-chk bgm-' + color + '">' + label + '</div>';
   }
   return out;
