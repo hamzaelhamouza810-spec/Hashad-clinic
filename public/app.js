@@ -149,6 +149,10 @@ async function viewHome() {
           <span class="circle"><img class="bg" src="${v.img}" alt="${esc(v.label)}"></span>
           <span class="t">${v.label}</span><span class="d">${v.desc}</span>
         </button>`).join('')}</div>
+      <div class="card cg-entry-card center">
+        <button class="cg-entry-btn" onclick="viewGames()">☕ زهقت من الانتظار؟؟</button>
+        <p class="muted">العب على القهوه وانت مستني: دومينو، طاولة، شطرنج، بصرة — ضد الكمبيوتر أو مع صاحبك.</p>
+      </div>
       <div class="card">
         <h2>عن العيادة</h2>
         <p><b>الدكتور:</b> <span class="muted">قريباً</span></p>
@@ -168,6 +172,43 @@ function pickSection(key) {
   S.chatSection = key;
   if (S.patientToken) { viewPatient(); return; }
   viewRegister();
+}
+
+// ---------------- CAFÉ GAMES ("عالقهوه") ----------------
+// Games live in public/games/*.js as window.CafeGames.<key> modules; they
+// are pure client-side (no server calls, no patient data, no login needed).
+const CAFE_GAMES = [
+  { key: 'domino', icon: '🁣', name: 'دومينو', desc: '٧ قطع لكل لاعب — اسحب لو مفيش' },
+  { key: 'backgammon', icon: '🎲', name: 'طاولة', desc: 'باك جامون كلاسيك' },
+  { key: 'chess', icon: '♞', name: 'شطرنج', desc: 'ضد الكمبيوتر أو مع صاحبك' },
+  { key: 'basra', icon: '🃏', name: 'بصرة', desc: 'لعبة الورق المصرية لاتنين' },
+];
+function viewGames() {
+  stopPoll();
+  S.view = 'games';
+  const cards = CAFE_GAMES.filter((g) => window.CafeGames && window.CafeGames[g.key]).map((g) => `
+    <div class="card cg-card center">
+      <div class="cg-icon">${g.icon}</div>
+      <h2>${g.name}</h2>
+      <p class="muted">${g.desc}</p>
+      <button class="btn" onclick="playGame('${g.key}')">العب</button>
+    </div>`).join('');
+  app.innerHTML = topbar('عالقهوه', 'ألعاب وانت مستني — من غير إعلانات', `<button onclick="viewHome()">رجوع</button>`) +
+    `<div class="wrap"><div class="cg-hub">${cards}</div>
+    <p class="muted center small">الألعاب بتشتغل على موبايلك بس — من غير حساب ومن غير نت زيادة.</p></div>`;
+}
+function playGame(key) {
+  const mod = window.CafeGames && window.CafeGames[key];
+  if (!mod) { showErr('اللعبة مش متاحة دلوقتي'); return; }
+  if (window.CafeGames._current && window.CafeGames._current.unmount) {
+    try { window.CafeGames._current.unmount(); } catch (e) { /* ignore */ }
+  }
+  stopPoll();
+  S.view = 'game';
+  app.innerHTML = topbar('عالقهوه', mod.title || key, `<button onclick="viewGames()">كل الألعاب</button>`) +
+    `<div class="wrap"><div id="cg-stage"></div></div>`;
+  window.CafeGames._current = mod;
+  mod.mount(document.getElementById('cg-stage'), { mode: 'cpu', onExit: () => viewGames() });
 }
 async function viewRegister() {
   stopPoll();

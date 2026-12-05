@@ -1,0 +1,38 @@
+/* Hashad Clinic — café games ("عالقهوه"). Shared hub/entry styles.
+   Each game module brings its own prefixed styles; these are only the
+   shared shell: home entry button, hub grid, and common bits. */
+.cg-entry-card { background: linear-gradient(135deg, #fff8e6, #fdf1d7); border: 1.5px solid #ecd9a0; }
+.cg-entry-btn {
+  background: #b7791f; color: #fff; border: none; border-radius: 999px;
+  padding: 14px 26px; font-size: 19px; font-weight: 800; width: 100%;
+  box-shadow: 0 6px 16px rgba(183,121,31,.35);
+}
+.cg-entry-btn:active { transform: scale(.97); }
+.cg-hub { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin: 12px 0; }
+.cg-card { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.cg-card h2 { margin: 2px 0; }
+.cg-icon { font-size: 44px; line-height: 1.1; }
+.cg-card .btn { margin-top: 8px; }
+/* Game stage: never let a game force page-level horizontal scrolling. */
+#cg-stage { max-width: 100%; overflow-x: hidden; min-width: 0; }
+/* shared bits used by the game modules' own markup */
+.cg-status { background: var(--green-soft); color: var(--green-dark); border: 1px solid #bfe3dc;
+  border-radius: 10px; padding: 10px 12px; margin: 10px 0; font-size: 15px; font-weight: 700;
+  line-height: 1.6; text-align: center; }
+.cg-status .win { color: #b7791f; }
+.cg-controls { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
+.cg-controls .btn { flex: 1; }
+.cg-modes { display: flex; gap: 8px; margin: 10px 0; }
+.cg-modes button { flex: 1; background: #fff; border: 1.5px solid var(--line); border-radius: 999px;
+  padding: 9px 10px; font-size: 14px; font-weight: 700; color: var(--ink); }
+.cg-modes button.on { background: var(--green); color: #fff; border-color: var(--green); }
+.cg-rules { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; margin: 12px 0; }
+.cg-rules summary { font-weight: 800; cursor: pointer; font-size: 15px; }
+.cg-rules p, .cg-rules li { font-size: 14px; line-height: 1.8; }
+.cg-score { display: flex; gap: 8px; margin: 10px 0; }
+.cg-score .sc { flex: 1; background: #fff; border: 1px solid var(--line); border-radius: 12px;
+  padding: 10px; text-align: center; }
+.cg-score .sc .n { font-size: 24px; font-weight: 800; color: var(--green-dark); }
+.cg-score .sc .l { font-size: 12px; color: var(--muted); }
+.cg-score .sc.me .n { color: #b7791f; }
+@media (max-width: 380px) { .cg-hub { grid-template-columns: 1fr 1fr; gap: 8px; } .cg-icon { font-size: 36px; } }
