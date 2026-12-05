@@ -459,7 +459,7 @@ var CSS = [
 '.ch-btn.ch-ghost{border-color:#c4d6d1;color:#456}',
 '.ch-status{font-size:15px;font-weight:700;text-align:center;padding:8px;border-radius:14px;background:#eef7f5;color:#0b5a4f;margin-bottom:10px;height:58px;overflow:hidden;display:flex;align-items:center;justify-content:center}',
 '.ch-status.ch-over{background:#fff3e0;color:#8a4b00}',
-'.ch-board{width:100%;aspect-ratio:1/1;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);border:3px solid #0e7a6b;border-radius:14px;overflow:hidden;touch-action:manipulation}',
+'.ch-board{direction:ltr;width:100%;aspect-ratio:1/1;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);border:3px solid #0e7a6b;border-radius:14px;overflow:hidden;touch-action:manipulation}',
 '.ch-sq{border:0;padding:0;display:flex;align-items:center;justify-content:center;position:relative;cursor:pointer;font-family:inherit;line-height:1}',
 '.ch-sq.ch-light{background:#f0d9b5}',
 '.ch-sq.ch-dark{background:#b58863}',

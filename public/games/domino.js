@@ -269,8 +269,9 @@ var CSS = [
 '.dm-scores .dm-turn{color:#0e7a6b;text-decoration:underline}',
 '.dm-status{font-size:15px;line-height:1.6;height:48px;overflow:hidden;display:flex;align-items:center}',
 '.dm-flash{color:#b3261e;font-weight:700}',
-'.dm-board{height:86px;overflow-y:auto;overflow-x:hidden;display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;background:#eef7f4;border-radius:14px;padding:10px}',
-'.dm-board-empty{color:#5a7a74;font-size:14px}',
+'.dm-board{direction:ltr;height:86px;overflow-x:auto;overflow-y:hidden;display:flex;flex-wrap:nowrap;gap:6px;align-items:center;justify-content:flex-start;background:#eef7f4;border-radius:14px;padding:10px;scrollbar-width:thin}',
+'.dm-board-empty{color:#5a7a74;font-size:14px;margin:auto}',
+'.dm-scrollhint{font-size:12px;color:#5a7a74;text-align:center;padding-top:4px}',
 '.dm-btile{display:inline-flex;flex-direction:row;background:#fff;border:2px solid #0e7a6b;border-radius:8px;overflow:hidden;flex:0 0 auto}',
 '.dm-half{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);width:26px;height:26px;padding:3px}',
 '.dm-tile .dm-half{width:46px;height:46px;padding:5px}',
@@ -452,6 +453,7 @@ function render(inst) {
     '</div>' +
     '<div class="dm-card"><div class="dm-status' + (inst.flash ? ' dm-flash' : '') + '">' + (inst.flash || statusText(inst)) + '</div></div>' +
     '<div class="dm-card"><div class="dm-board">' + boardHtml + '</div>' +
+      '<div class="dm-scrollhint">↔ اسحب يمين وشمال عشان تشوف باقي القطع</div>' +
       '<div class="dm-ends" style="margin-top:8px"><span>' +
         (ends ? ('الطرف الأيسر: ' + ends.left + ' &nbsp;•&nbsp; الطرف الأيمن: ' + ends.right) : 'الطاولة فاضية') +
       '</span><span>قطع البنك: ' + s.boneyard.length + '</span></div>' +
@@ -486,6 +488,18 @@ function render(inst) {
   }
 
   inst.wrap.innerHTML = html;
+
+  /* The board is one straight LTR chain: board[0] is the left end and the
+   * chain reads left-to-right, so neighbouring tiles always touch with the
+   * matching number. Keep the end that was just played on in view, and
+   * show the scroll hint only when the chain is longer than the row. */
+  var boardEl = inst.wrap.querySelector('.dm-board');
+  if (boardEl) {
+    if (inst.lastEnd === 'right') boardEl.scrollLeft = boardEl.scrollWidth;
+    else boardEl.scrollLeft = 0;
+    var hint = inst.wrap.querySelector('.dm-scrollhint');
+    if (hint) hint.style.display = (boardEl.scrollWidth > boardEl.clientWidth + 4) ? '' : 'none';
+  }
 }
 
 function later(inst, fn, ms) {
@@ -516,6 +530,7 @@ function cpuStep(inst) {
   if (current !== inst || s.roundOver || s.turn !== 1) return;
   var a = cpuAction(s);
   applyMove(s, a);
+  if (a.type === 'play') inst.lastEnd = a.end;
   render(inst);
   if (!s.roundOver && s.turn === 1) {
     later(inst, function () { cpuStep(inst); }, a.type === 'draw' ? 500 : 750);
@@ -535,6 +550,7 @@ function mount(el, opts) {
     mode: mode,
     revealed: true,
     selected: null,
+    lastEnd: null, /* 'left' | 'right' | null — which end was just played on (auto-scroll) */
     rulesOpen: false,
     flash: '',
     timers: [],
@@ -559,6 +575,7 @@ function mount(el, opts) {
         s.mode = m;
         newMatch(s);
         inst.selected = null;
+        inst.lastEnd = null;
         inst.revealed = false;
         render(inst);
         if (m === 'cpu' && !s.roundOver && s.turn === 1) later(inst, function () { cpuStep(inst); }, 700);
@@ -568,6 +585,7 @@ function mount(el, opts) {
     if (action === 'new' || action === 'again') {
       newMatch(s);
       inst.selected = null;
+      inst.lastEnd = null;
       inst.revealed = false;
       render(inst);
       if (inst.mode === 'cpu' && !s.roundOver && s.turn === 1) later(inst, function () { cpuStep(inst); }, 700);
@@ -576,6 +594,7 @@ function mount(el, opts) {
     if (action === 'next-round') {
       nextRound(s);
       inst.selected = null;
+      inst.lastEnd = null;
       inst.revealed = false;
       render(inst);
       if (inst.mode === 'cpu' && !s.roundOver && s.turn === 1) later(inst, function () { cpuStep(inst); }, 700);
@@ -614,6 +633,7 @@ function mount(el, opts) {
         return;
       }
       if (moves.length === 1) {
+        inst.lastEnd = moves[0].end;
         applyMove(s, { type: 'play', player: s.turn, tileIndex: idx, end: moves[0].end });
         afterHumanAction(inst);
       } else {
@@ -624,6 +644,7 @@ function mount(el, opts) {
     }
     if (action === 'play-end') {
       if (inst.selected === null) return;
+      inst.lastEnd = t.getAttribute('data-end');
       applyMove(s, { type: 'play', player: s.turn, tileIndex: inst.selected, end: t.getAttribute('data-end') });
       afterHumanAction(inst);
       return;

@@ -271,12 +271,13 @@ var CSS = [
 '.bgm-btn.bgm-ghost{border-color:#c8d8d4;color:#45635d}',
 '.bgm-status{font-size:15px;font-weight:700;text-align:center;padding:8px 4px;height:58px;display:flex;align-items:center;justify-content:center;overflow:hidden}',
 '.bgm-dirline{font-size:12px;color:#45635d;text-align:center;margin-top:6px}',
-'.bgm-board{background:#0b5f53;border-radius:14px;padding:10px 8px;direction:ltr}',
-'.bgm-nums{display:flex;gap:2px;margin:2px 0}',
+'.bgm-board{background:#0b5f53;border-radius:14px;padding:8px 4px;direction:ltr}',
+'.bgm-boardcard{padding:6px}',
+'.bgm-nums{display:flex;gap:1px;margin:2px 0}',
 '.bgm-nums span{flex:1;text-align:center;font-size:11px;color:#bfe3db;font-weight:700}',
-'.bgm-nums span.bgm-barsp{flex:0 0 30px}',
-'.bgm-half{display:flex;gap:2px}',
-'.bgm-point{flex:1;position:relative;height:160px;min-height:160px;border-radius:6px;cursor:pointer;display:flex;flex-direction:column;align-items:center}',
+'.bgm-nums span.bgm-barsp{flex:0 0 22px}',
+'.bgm-half{display:flex;gap:1px}',
+'.bgm-point{flex:1 1 0;min-width:0;position:relative;height:160px;min-height:160px;border-radius:6px;cursor:pointer;display:flex;flex-direction:column;align-items:center}',
 '.bgm-half.bgm-top .bgm-point{justify-content:flex-start}',
 '.bgm-half.bgm-bot .bgm-point{justify-content:flex-end}',
 '.bgm-tri{position:absolute;inset:0;border-radius:6px;background:#7fbdb2;opacity:.9}',
@@ -286,14 +287,14 @@ var CSS = [
 '.bgm-point.bgm-sel{box-shadow:inset 0 0 0 3px #ffb703}',
 '.bgm-point.bgm-can{box-shadow:inset 0 0 0 3px #ffb703;cursor:pointer}',
 '.bgm-point.bgm-can .bgm-tri{opacity:1}',
-'.bgm-chk{position:relative;z-index:1;width:30px;height:30px;border-radius:50%;margin:1px 0;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;flex:0 0 auto}',
+'.bgm-chk{position:relative;z-index:1;width:21px;height:21px;border-radius:50%;margin:1px 0;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;flex:0 0 auto}',
 '.bgm-chk.bgm-w{background:#fff;border:2px solid #0e7a6b;color:#0e7a6b}',
 '.bgm-chk.bgm-b{background:#22312e;border:2px solid #000;color:#fff}',
 '.bgm-chk.bgm-mine{box-shadow:0 0 0 2px #ffb703}',
-'.bgm-barcol{flex:0 0 30px;display:flex;flex-direction:column}',
+'.bgm-barcol{flex:0 0 22px;display:flex;flex-direction:column}',
 '.bgm-barzone{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:6px;min-height:74px}',
 '.bgm-barzone.bgm-sel{box-shadow:inset 0 0 0 3px #ffb703}',
-'.bgm-barzone .bgm-chk{width:26px;height:26px;font-size:11px}',
+'.bgm-barzone .bgm-chk{width:20px;height:20px;font-size:10px}',
 '.bgm-barlbl{font-size:10px;color:#bfe3db;text-align:center}',
 '.bgm-mid{display:flex;gap:2px;margin:4px 0}',
 '.bgm-midline{flex:1;height:2px;background:#0e7a6b;opacity:.5;align-self:center}',
@@ -314,7 +315,7 @@ var CSS = [
 '.bgm-winbox{background:#fff;border-radius:16px;padding:24px 20px;text-align:center;max-width:340px;width:100%}',
 '.bgm-winbox h2{color:#0e7a6b;margin:0 0 8px;font-size:24px}',
 '.bgm-winbox p{margin:0 0 16px;font-size:15px}',
-'@media (max-width:380px){.bgm-chk{width:26px;height:26px;font-size:11px}.bgm-barzone .bgm-chk{width:22px;height:22px;font-size:10px}.bgm-barcol{flex-basis:26px}.bgm-nums span.bgm-barsp{flex-basis:26px}.bgm-point{height:140px;min-height:140px}.bgm-die{width:40px;height:40px}.bgm-board{padding:8px 6px}}'
+'@media (max-width:380px){.bgm-chk{width:19px;height:19px;font-size:10px}.bgm-barzone .bgm-chk{width:18px;height:18px;font-size:10px}.bgm-barcol{flex-basis:20px}.bgm-nums span.bgm-barsp{flex-basis:20px}.bgm-point{height:140px;min-height:140px}.bgm-die{width:40px;height:40px}.bgm-board{padding:6px 4px}}'
 ].join('\n');
 
 var RULES_HTML = '<ul>'
@@ -663,7 +664,7 @@ function skeletonHTML(inst) {
     + '<button type="button" class="bgm-btn" data-mode="cpu">ضد الكمبيوتر</button>'
     + '<button type="button" class="bgm-btn" data-mode="2p">لاعبين على نفس الموبايل</button>'
     + '</div></div></div>'
-    + '<div class="bgm-card"><div class="bgm-status"></div>'
+    + '<div class="bgm-card bgm-boardcard"><div class="bgm-status"></div>'
     + '<div class="bgm-boardwrap"></div></div>'
     + '<div class="bgm-card"><div class="bgm-dicerow">'
     + '<div class="bgm-dicebox" style="display:flex;gap:10px"></div>'
